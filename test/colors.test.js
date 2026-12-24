@@ -1,6 +1,6 @@
 // 用模擬的拍照色偏測試顏色辨識。執行：node --test
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'index.html'), 'utf8');
 const pull = name => { const a = html.indexOf('function ' + name); return eval('(' + html.slice(a, html.indexOf('</script>', a)) + ')'); };
 const C = pull('cubeCore')(), E = pull('eyeCore')(C);
 const RGB = [[235,235,230],[185,20,35],[0,155,72],[255,213,0],[255,88,0],[0,70,173]];
