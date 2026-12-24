@@ -1,0 +1,41 @@
+name: iOS App
+on:
+  push:
+    paths: ['ios/**', 'docs/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: 編譯 iPhone 實機版（不簽章）
+        run: |
+          xcodebuild -version
+          xcodebuild build -project Rubik.xcodeproj -scheme Rubik -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+          app=build/Build/Products/Release-iphoneos/Rubik.app
+          test -f "$app/docs/index.html"
+          plutil -p "$app/Info.plist"
+      - name: 在模擬器測試
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          xcrun simctl list devices | grep "$id"
+          xcodebuild test -project Rubik.xcodeproj -scheme Rubik -destination "id=$id" \
+            -derivedDataPath build -resultBundlePath result.xcresult -quiet
+      - name: 取出畫面
+        if: always()
+        run: xcrun xcresulttool export attachments --path result.xcresult --output-path shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: ios/shots
