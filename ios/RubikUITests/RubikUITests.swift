@@ -7,7 +7,14 @@ final class RubikUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(button("解我的方塊").waitForExistence(timeout: 60), "網頁沒有載入")
+        openInput()
+    }
+
+    /// App 會接回上次的畫面，所以每個測試都先回到填色畫面。
+    private func openInput() {
+        XCTAssertTrue(button("解方塊").waitForExistence(timeout: 60), "網頁沒有載入")
+        button("解方塊").tap()
+        if button("改顏色").waitForExistence(timeout: 2) { button("改顏色").tap() }
     }
 
     private func button(_ name: String) -> XCUIElement { app.webViews.buttons[name] }
@@ -45,11 +52,20 @@ final class RubikUITests: XCTestCase {
         snap("3-training")
     }
 
+    /// algs.js 沒有載入時，網頁會把「公式」分頁藏起來。
+    func testAlgorithms() {
+        XCTAssertTrue(button("公式").waitForExistence(timeout: 10), "公式資料沒有載入")
+        button("公式").tap()
+        XCTAssertTrue(text(startingWith: "一層一層解會用到的公式").waitForExistence(timeout: 10))
+        sleep(1)
+        snap("6-algorithms")
+    }
+
     /// 模擬器沒有真鏡頭，WebKit 會給一個假畫面。這裡確認授權、開啟和預覽都接通，不測顏色準不準。
     func testCameraOpens() {
         app.resetAuthorizationStatus(for: .camera)
         app.launch()
-        XCTAssertTrue(button("開鏡頭掃描").waitForExistence(timeout: 60))
+        openInput()
         button("開鏡頭掃描").tap()
 
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
