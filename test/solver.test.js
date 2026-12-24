@@ -1,6 +1,6 @@
 // 執行：node --test
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'index.html'), 'utf8');
 const from = html.indexOf('function cubeCore');
 const C = eval('(' + html.slice(from, html.indexOf('</script>', from)) + ')')();
 const SOLVED = C.solved.join();

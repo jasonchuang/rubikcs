@@ -1,6 +1,6 @@
 // 拿法選項和檢查點的測試。執行：node --test
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'index.html'), 'utf8');
 const a = html.indexOf('function cubeCore');
 const C = eval('(' + html.slice(a, html.indexOf('</script>', a)) + ')')();
 const scramble = () => { let s = C.solved; for (let i = 0; i < 30; i++) s = C.turn(s, Math.random() * 18 | 0); return s; };
