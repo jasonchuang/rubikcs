@@ -31,9 +31,20 @@ jobs:
           xcrun simctl list devices | grep "$id"
           xcodebuild test -project Rubik.xcodeproj -scheme Rubik -destination "id=$id" \
             -derivedDataPath build -resultBundlePath result.xcresult -quiet
-      - name: 取出畫面
+      - name: 測試結果與畫面
         if: always()
-        run: xcrun xcresulttool export attachments --path result.xcresult --output-path shots || true
+        run: |
+          xcrun xcresulttool get test-results tests --path result.xcresult | jq -r '.. | objects | select(.nodeType? | IN("Test Case","Failure Message")) | "\(.nodeType): \(.name) \(.result // "") \(.duration // "")"' || true
+          xcrun xcresulttool export attachments --path result.xcresult --output-path shots >/dev/null || true
+          # 縮小後印在紀錄裡，沒辦法下載附件時也看得到畫面
+          jq -r '.[] | .testIdentifier as $t | [.attachments[] | select(.suggestedHumanReadableName | test("png|jpe?g|heic|UI Snapshot|hierarchy"))] | .[0:6][] | "\($t)\t\(.exportedFileName)\t\(.suggestedHumanReadableName)"' shots/manifest.json |
+          while IFS=$'\t' read -r test file name; do
+            echo "=== $test | $name"
+            case "$name" in
+              *hierarchy*) head -c 6000 "shots/$file"; echo ;;
+              *) sips -s format jpeg -s formatOptions 45 -Z 720 "shots/$file" --out shot.jpg >/dev/null 2>&1 && echo "IMG:$(base64 -i shot.jpg | tr -d '\n')" || echo "(不是圖片)" ;;
+            esac
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
