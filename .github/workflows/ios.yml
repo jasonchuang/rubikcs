@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-26-intel   # arm64 主機目前常排不到
     timeout-minutes: 45
     defaults:
       run:
