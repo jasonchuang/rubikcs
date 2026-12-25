@@ -13,6 +13,9 @@ struct CubeWebView: UIViewRepresentable {
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(context.coordinator, name: "app")
         config.userContentController.add(context.coordinator.goCube, name: "gocube")
+        config.userContentController.add(context.coordinator.speaker, name: "speech")
+        config.userContentController.addUserScript(
+            WKUserScript(source: Speaker.shim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.addUserScript(
             WKUserScript(source: Self.bridge, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
@@ -27,6 +30,7 @@ struct CubeWebView: UIViewRepresentable {
         view.isInspectable = true
         #endif
         context.coordinator.goCube.webView = view
+        context.coordinator.speaker.webView = view
         view.load(URLRequest(url: BundledSite.home))
         return view
     }
@@ -75,6 +79,7 @@ struct CubeWebView: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler {
         let goCube = GoCubeLink()
+        let speaker = Speaker()
         private let haptic = UINotificationFeedbackGenerator()
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -107,12 +112,16 @@ struct CubeWebView: UIViewRepresentable {
             decisionHandler(.cancel)
         }
 
-        /// 換到別的頁面（例如小學生版）時，原本的頁面收不到訊息了，先放開方塊。
-        func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { goCube.disconnect() }
+        /// 換到別的頁面（例如小學生版）時，原本的頁面收不到訊息了，先放開方塊、停止唸。
+        func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+            goCube.disconnect()
+            speaker.stop()
+        }
 
         /// 記憶體不足時系統會關掉網頁，重新載入就會接回存好的進度。
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
             goCube.disconnect()
+            speaker.stop()
             webView.reload()
         }
     }

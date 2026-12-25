@@ -11,7 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [testHangVoiceOn, testHangVoiceOff]
+        test: [testHangVoiceOn]
+        run: [1, 2]
     defaults:
       run:
         working-directory: ios
@@ -24,5 +25,6 @@ jobs:
           xcodebuild build-for-testing "${opts[@]}" -quiet
           xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/Rubik.app
           xcrun simctl launch "$id" io.github.jasonchuang.rubikcs; sleep 60
+          # 第 ${{ matrix.run }} 台
           TEST_RUNNER_HANG=1 xcodebuild test-without-building "${opts[@]}" -only-testing:RubikUITests/RubikUITests/${{ matrix.test }} -test-iterations 8 > out.txt 2>&1 || true
           grep -E "HANG|Test Case|error:|t = .*(Tap|Synth)" out.txt | cut -c1-200
