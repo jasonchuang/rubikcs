@@ -12,6 +12,19 @@ function kidCore(C,Eye){
   const same=(a,b)=>{const B=b.map(lab);let q=a.map(lab);
     for(let t=0;t<4;t++){if(q.reduce((s,l,i)=>s+far(l,B[i]),0)/9<13)return true;q=rot(q)}return false};
 
+  // 切好的 300x300 畫面裡，九格之間的 12 段格線看得到幾段。白牆、桌面和文字只會有零星幾段，
+  // 真的方塊即使整面同色，格子之間也有縫。d 是 RGBA
+  function seams(d){
+    const at=(x,y,c)=>d[(y*300+x)*4+c];let n=0;
+    for(const up of[0,1])for(const q of[100,200])for(const m of[50,150,250]){
+      // 沿著這段格線取平均，得到橫越它的顏色變化
+      const line=[];for(let k=-34;k<=34;k++)line.push([0,1,2].map(c=>{let s=0;for(let t=-24;t<=24;t+=2)s+=up?at(q+k,m+t,c):at(m+t,q+k,c);return s/25}));
+      const mean=(a,b)=>[0,1,2].map(c=>line.slice(a,b).reduce((s,v)=>s+v[c],0)/(b-a)),A=mean(0,10),B=mean(59,69);
+      const step=Math.max(...A.map((v,c)=>Math.abs(v-B[c])));
+      const dip=Math.max(...line.slice(16,53).map((v,k)=>Math.max(...v.map((e,c)=>Math.min(A[c],B[c])-e))));   // 比兩邊都暗，才是縫
+      if(dip>9||step>45)n++}
+    return n}
+
   // 六張照片各是哪一面。正常順序：正面，往左轉三次，把上面翻過來，再翻兩下。
   // back：孩子往反方向轉；flip：翻的方向相反
   function layout(u,f,back,flip){
@@ -45,4 +58,4 @@ function kidCore(C,Eye){
   const LAYER=['最上面那層','右邊那排','前面這面','最下面那層','左邊那排','最後面那層'];
   const WAY=[['往左轉','往右轉'],['往上轉','往下轉'],['往右轉','往左轉'],['往右轉','往左轉'],['往下轉','往上轉'],['往左轉','往右轉']];
   const tell=r=>[LAYER[r/3|0],r%3===1?'轉兩下':WAY[r/3|0][r%3/2]];
-  return{same,layout,join,comfy,seen,tell}}
+  return{same,seams,layout,join,comfy,seen,tell}}

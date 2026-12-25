@@ -25,3 +25,13 @@ test('照著換過拿法的步驟轉，每一面都會完成', () => {
   C.init(); for (let i = 0; i < 20; i++) { const s = scramble(), m = C.solve(s, 50).moves, k = K.comfy(m); let r = K.seen(s, k.u, k.f); r = k.moves.reduce(C.turn, r);
     for (let f = 0; f < 6; f++) assert.ok(r.slice(f * 9, f * 9 + 9).every(c => c === r[f * 9])); }
 });
+test('白牆、一張紙和文字不算方塊，整面同色的方塊算', () => {
+  const draw = f => { const d = new Uint8ClampedArray(360000); for (let y = 0; y < 300; y++) for (let x = 0; x < 300; x++) f(x, y).forEach((v, c) => d[(y * 300 + x) * 4 + c] = v + rnd(-5, 5)); return K.seams(d); };
+  const cube = (cell, line, half) => (x, y) => { const X = x + (y - 150) * .06, Y = y - (x - 150) * .06; return [100, 200].some(q => Math.abs(X - q) < half || Math.abs(Y - q) < half) ? line : cell; };
+  assert.ok(draw((x, y) => [200 - x / 5, 198 - x / 5, 190 - y / 6]) <= 8, '有光影的白牆');
+  assert.ok(draw((x, y) => x > 20 && x < 280 && y > 20 && y < 280 ? [240, 240, 240] : [110, 110, 108]) <= 8, '一張白紙');
+  assert.ok(draw((x, y) => y > 190 && y < 280 && y % 14 < 7 && x % 9 < 5 ? [255, 255, 255] : [127, 127, 127]) <= 8, '灰底文字');
+  assert.ok(draw(cube([230, 230, 222], [20, 20, 25], 6)) > 8, '貼紙方塊的白色面');
+  assert.ok(draw(cube([220, 220, 214], [170, 170, 165], 3)) > 8, '沒有貼紙的白色面');
+  assert.ok(draw(cube([15, 73, 171], [10, 52, 128], 3)) > 8, '沒有貼紙的藍色面');
+});

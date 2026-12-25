@@ -202,7 +202,7 @@ function peek(src,w,h){
   for(let i=0;i<9;i++){const ch=[[],[],[]];
     for(let y=-24;y<=24;y+=3)for(let x=-24;x<=24;x+=3){const p=(((i/3|0)*100+50+y)*SEE+i%3*100+50+x)*4;ch.forEach((a,c)=>a.push(d[p+c]))}
     ch.forEach(a=>{a.sort((p,q)=>p-q);if(i!==4)rough=Math.max(rough,a[a.length*.85|0]-a[a.length*.15|0])});rgb.push(ch.map(a=>a[a.length>>1]))}
-  return{found,box,rgb,rough,dark:rgb.some(c=>Math.max(...c)<46),cls:rgb.map(c=>Eye.nearest(c,REF).c)}}
+  return{found,grid:found&&K.seams(d)>8,box,rgb,rough,dark:rgb.some(c=>Math.max(...c)<46),cls:rgb.map(c=>Eye.nearest(c,REF).c)}}
 const DARK=['太暗了，看不清楚','拿到亮一點的地方，對準方塊'];   // 全黑的格子拉亮後會像白色，所以不能收
 function mark(r){
   mx.clearRect(0,0,MW,MW);const {x,y,size}=r.box,u=size*MW/3,X=(x-size/2)*MW,Y=(y-size/2)*MW;
@@ -210,15 +210,17 @@ function mark(r){
   if(r.found)r.cls.forEach((c,i)=>{mx.beginPath();mx.arc(X+u*(i%3+.5),Y+u*((i/3|0)+.5),u*.2,0,7);mx.fillStyle=HEX[c];mx.fill();mx.lineWidth=5;mx.strokeStyle='#1b2350';mx.stroke()})}
 function tick(){
   const v=$('vid');if(!live||document.hidden||!v.videoWidth||Date.now()<live.rest)return;
-  const r=seenNow=peek(v,v.videoWidth,v.videoHeight);mark(r);
+  const r=seenNow=peek(v,v.videoWidth,v.videoHeight);
+  if(!r.grid)Object.assign(r,{found:false,box:GUIDE});   // 沒看到格線就不是方塊，不自動拍
+  mark(r);live.miss=r.found?0:live.miss+1;
   const old=shots.some(s=>K.same(s,r.rgb)),key=r.cls.join(),good=r.found&&r.rough<44&&!r.dark&&!old;
   live.same=good&&key===live.key?live.same+1:0;live.key=key;
-  if(r.found&&old){if(++live.old>9)say(ASK()[0],'這一面拍過囉',live.old===10)}else{live.old=0;if(good)say('看到了，別動喔','',false);else if(r.found&&r.dark)say(...DARK,false);else say(...ASK(),false)}
+  if(r.found&&old){if(++live.old>9)say(ASK()[0],'這一面拍過囉',live.old===10)}else{live.old=0;if(good)say('看到了，別動喔','',false);else if(r.found&&r.dark)say(...DARK,false);else if(live.miss>40)say(ASK()[0],'對準方塊，或自己按「拍這面」',live.miss===41);else say(...ASK(),false)}
   if(live.same>=3)take(r.rgb)}
 // 拍到一面：閃一下，再示範怎麼翻到下一面
 async function take(rgb){
   shots.push(rgb);pic=null;seenNow=null;$('flash').classList.remove('go');void $('flash').offsetWidth;$('flash').classList.add('go');navigator.vibrate?.(40);drawDots();
-  mx.clearRect(0,0,MW,MW);if(live)Object.assign(live,{same:0,key:'',old:0,rest:Infinity});
+  mx.clearRect(0,0,MW,MW);if(live)Object.assign(live,{same:0,key:'',old:0,miss:0,rest:Infinity});
   if(shots.length===6){finish();return}
   if(hand)newFace();await showRoll();if(live)live.rest=Date.now()+350}
 const roll=cube3($('roll'),C,HEX);roll.look={y:.35,p:.42};
@@ -245,7 +247,7 @@ async function openCam(){
     if(!navigator.mediaDevices?.getUserMedia)throw 0;
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:960}},audio:false});
     if(id!==scanId||page!=='scan'||hand||pic){stream.getTracks().forEach(t=>t.stop());return}
-    stopCam();const v=$('vid');v.srcObject=stream;live={stream,same:0,key:'',old:0,rest:0,timer:0};await v.play();if(!live)return;live.timer=setInterval(tick,150);
+    stopCam();const v=$('vid');v.srcObject=stream;live={stream,same:0,key:'',old:0,miss:0,rest:0,timer:0};await v.play();if(!live)return;live.timer=setInterval(tick,150);
     clearTimeout(slow);byPic=false;$('howto').hidden=true;ways();say(...ASK());
   }catch(e){if(id!==scanId||page!=='scan')return;clearTimeout(slow);rolling++;$('howto').hidden=true;noCam(e)}}
 function begin(){shots=[];hand=null;byPic=false;pic=null;rolling++;$('howto').hidden=$('picRow').hidden=true;$('shotRow').hidden=false;mx.clearRect(0,0,MW,MW);show('scan');drawDots();$('t1').textContent='';say('打開鏡頭囉','要按「允許」喔');openCam()}
