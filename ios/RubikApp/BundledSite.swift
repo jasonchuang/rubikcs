@@ -5,7 +5,10 @@ import WebKit
 /// 不直接開 file://，因為那樣網頁拿不到鏡頭，也不能可靠地保存進度。
 final class BundledSite: NSObject, WKURLSchemeHandler {
     static let scheme = "rubik"
-    static let home = URL(string: "rubik://app/index.html")!
+    /// 兩個 App 共用程式，只差在從哪一頁開始（專案設定的 START_PAGE）：
+    /// 完整版是 index.html，懶人版是 easy/index.html。
+    static let home = URL(string: "rubik://app/" + (Bundle.main.object(forInfoDictionaryKey: "StartPage") as! String))!
+    static let isEasy = home.path().hasPrefix("/easy/")
 
     /// 只准用內附的內容，任何對外連線（包括網頁版用的 Google 字型）都擋掉，
     /// 所以離線時不會卡住，鏡頭畫面和照片也傳不出去。

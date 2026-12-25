@@ -12,7 +12,7 @@ struct CubeWebView: UIViewRepresentable {
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(context.coordinator, name: "app")
-        config.userContentController.add(context.coordinator.goCube, name: "gocube")
+        if !BundledSite.isEasy { config.userContentController.add(context.coordinator.goCube, name: "gocube") }
         config.userContentController.add(context.coordinator.speaker, name: "speech")
         config.userContentController.addUserScript(
             WKUserScript(source: Speaker.shim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -26,6 +26,7 @@ struct CubeWebView: UIViewRepresentable {
         view.backgroundColor = .clear
         view.scrollView.backgroundColor = .clear
         view.scrollView.bounces = false
+        if BundledSite.isEasy { view.scrollView.contentInsetAdjustmentBehavior = .never }
         #if DEBUG
         view.isInspectable = true
         #endif
@@ -39,9 +40,10 @@ struct CubeWebView: UIViewRepresentable {
 
     /// 網頁本身不知道自己在 App 裡，差異都放在這裡：
     /// 掃到一面時震動；鏡頭打不開時，把「改用 Safari」的說明換成開啟權限的按鈕；
-    /// 小學生版沒有回首頁的連結，App 又沒有瀏覽器的上一頁，所以補一個。
+    /// 完整版裡的小學生版沒有回首頁的連結，App 又沒有瀏覽器的上一頁，所以補一個。
     private static let bridge = """
     (() => {
+      const alone = \(BundledSite.isEasy);
       const send = m => webkit.messageHandlers.app.postMessage(m);
       const watch = (id, f) => {
         const e = document.getElementById(id);
@@ -66,7 +68,7 @@ struct CubeWebView: UIViewRepresentable {
       watch('camMsg', denied);
       watch('chkS', denied);
       watch('why', denied);
-      const row = location.pathname.startsWith('/easy/') && document.querySelector('#home .mid');
+      const row = !alone && location.pathname.startsWith('/easy/') && document.querySelector('#home .mid');
       if (row) {
         const b = document.createElement('button');
         b.className = 'small';

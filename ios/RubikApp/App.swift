@@ -6,10 +6,15 @@ struct RubikApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ZStack {
-                // 上方接網頁的藍底，下方接網頁的面板底色
-                VStack(spacing: 0) { Color("Stage"); Color("Panel") }.ignoresSafeArea()
-                CubeWebView().ignoresSafeArea(.container, edges: .bottom)
+            if BundledSite.isEasy {
+                // 天空和草地畫滿整個螢幕，網頁自己會避開瀏海和底部橫條
+                CubeWebView().background(Color("Sky")).ignoresSafeArea()
+            } else {
+                ZStack {
+                    // 上方接網頁的藍底，下方接網頁的面板底色
+                    VStack(spacing: 0) { Color("Stage"); Color("Panel") }.ignoresSafeArea()
+                    CubeWebView().ignoresSafeArea(.container, edges: .bottom)
+                }
             }
         }
         .onChange(of: phase, initial: true) {
