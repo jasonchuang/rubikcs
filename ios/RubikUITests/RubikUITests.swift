@@ -79,6 +79,22 @@ final class RubikUITests: XCTestCase {
     }
 
     /// algs.js 沒有載入時，網頁會把「公式大全」藏起來。
+    func testOtherVersionsAndBack() {
+        let links = app.webViews.links
+        XCTAssertTrue(links["小學生版"].waitForExistence(timeout: slow))
+        links["小學生版"].tap()
+        XCTAssertTrue(button("開始拍").waitForExistence(timeout: slow), "小學生版沒有打開")
+        sleep(2)
+        snap("7-easy")
+        button("換別的版本").tap()
+        XCTAssertTrue(links["中學生版"].waitForExistence(timeout: slow), "沒有回到首頁")
+        links["中學生版"].tap()
+        XCTAssertTrue(button("掃描我的方塊").waitForExistence(timeout: slow), "中學生版沒有打開")
+        sleep(2)
+        snap("8-teen")
+        links["初學者版"].tap()
+        XCTAssertTrue(button(startingWith: "幫我解開").waitForExistence(timeout: slow), "沒有回到首頁")
+    }
     func testAlgorithms() {
         XCTAssertTrue(button("公式大全").waitForExistence(timeout: slow), "公式資料沒有載入")
         button("公式大全").tap()

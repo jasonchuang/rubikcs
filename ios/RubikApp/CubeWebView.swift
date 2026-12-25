@@ -34,7 +34,8 @@ struct CubeWebView: UIViewRepresentable {
     func updateUIView(_ view: WKWebView, context: Context) {}
 
     /// 網頁本身不知道自己在 App 裡，差異都放在這裡：
-    /// 掃到一面時震動；鏡頭打不開時，把「改用 Safari」的說明換成開啟權限的按鈕。
+    /// 掃到一面時震動；鏡頭打不開時，把「改用 Safari」的說明換成開啟權限的按鈕；
+    /// 小學生版沒有回首頁的連結，App 又沒有瀏覽器的上一頁，所以補一個。
     private static let bridge = """
     (() => {
       const send = m => webkit.messageHandlers.app.postMessage(m);
@@ -58,6 +59,14 @@ struct CubeWebView: UIViewRepresentable {
       };
       watch('camMsg', denied);
       watch('chkS', denied);
+      const row = location.pathname.startsWith('/easy/') && document.querySelector('#home .mid');
+      if (row) {
+        const b = document.createElement('button');
+        b.className = 'small';
+        b.textContent = '換別的版本';
+        b.onclick = () => { location.href = '../index.html'; };
+        row.append(b);
+      }
     })();
     """
 
@@ -94,6 +103,9 @@ struct CubeWebView: UIViewRepresentable {
             if action.navigationType == .linkActivated { UIApplication.shared.open(url) }
             decisionHandler(.cancel)
         }
+
+        /// 換到別的頁面（例如小學生版）時，原本的頁面收不到訊息了，先放開方塊。
+        func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { goCube.disconnect() }
 
         /// 記憶體不足時系統會關掉網頁，重新載入就會接回存好的進度。
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
