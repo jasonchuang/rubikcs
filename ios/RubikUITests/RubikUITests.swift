@@ -65,6 +65,32 @@ final class RubikUITests: XCTestCase {
         XCTAssertTrue(text(startingWith: "第 1 / ").waitForExistence(timeout: slow), "重開 App 後沒有接回進度")
     }
 
+    // 暫時：找出「下一步」沒反應的原因
+    func testHangVoiceOn() throws { try hang(voice: true) }
+    func testHangVoiceOff() throws { try hang(voice: false) }
+    private func hang(voice: Bool) throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["HANG"] == "1")
+        let on = button("語音 開"), off = button("語音 關")
+        if voice, off.exists { off.tap() }
+        if !voice, on.exists { on.tap() }
+        button(startingWith: "幫我解開").tap()
+        XCTAssertTrue(button("自己點顏色").waitForExistence(timeout: 90))
+        button("自己點顏色").tap()
+        button("隨機範例").tap()
+        button("算出解法").tap()
+        XCTAssertTrue(button("下一步").waitForExistence(timeout: 90))
+        sleep(5)
+        button("下一步").tap()
+        if text(startingWith: "第 1 / ").waitForExistence(timeout: 40) { print("HANG result ok voice=\(voice)"); return }
+        print("HANG result stuck voice=\(voice)")
+        (voice ? on : off).tap()
+        print("HANG page answers other taps: \((voice ? off : on).waitForExistence(timeout: 20))")
+        button("下一步").tap()
+        print("HANG second tap works: \(text(startingWith: "第 ").waitForExistence(timeout: 20))")
+        print("HANG after 90s more: \(text(startingWith: "第 ").waitForExistence(timeout: 90))")
+        XCTFail("stuck")
+    }
+
     func testTraining() {
         button(startingWith: "教我方法").tap()
         XCTAssertTrue(text(startingWith: "照箭頭的方向").waitForExistence(timeout: slow))

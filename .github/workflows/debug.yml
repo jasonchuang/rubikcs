@@ -7,11 +7,11 @@ permissions:
 jobs:
   hang:
     runs-on: macos-26-intel
-    timeout-minutes: 40
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        tests: ['testSolveAndResumeAfterRelaunch', 'testOtherVersionsAndBack testSolveAndResumeAfterRelaunch']
+        test: [testHangVoiceOn, testHangVoiceOff]
     defaults:
       run:
         working-directory: ios
@@ -24,11 +24,5 @@ jobs:
           xcodebuild build-for-testing "${opts[@]}" -quiet
           xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/Rubik.app
           xcrun simctl launch "$id" io.github.jasonchuang.rubikcs; sleep 60
-          only=(); for t in ${{ matrix.tests }}; do only+=("-only-testing:RubikUITests/RubikUITests/$t"); done
-          mkdir -p samples
-          (n=0; while true; do sleep 20; n=$((n+1)); { uptime; ps -Ao pid,%cpu,comm -r | head -12; } > samples/$n-ps.txt
-            for k in WebKit.WebContent WebKit.GPU Rubik.app/Rubik; do p=$(pgrep -f "$k" | tail -1); [ -n "$p" ] && sudo sample "$p" 1 -mayDie -file "samples/$n-${k##*[./]}.txt" >/dev/null 2>&1; done; done) & s=$!
-          xcodebuild test-without-building "${opts[@]}" "${only[@]}" 2>&1 | grep -E " t = |Test Case|error:" || true
-          kill $s
-          for f in $(ls -t samples/*-ps.txt | head -40 | tail -r); do echo "=== $f"; cat "$f"; done
-          for f in $(ls samples/*WebContent.txt samples/*GPU.txt samples/*Rubik.txt | sort -n -t/ -k2); do echo "=== $f"; sed -n '/Call graph/,/Total number/p' "$f" | grep -A45 "main-thread\|Main Thread" | cut -c1-170 | head -46; done
+          TEST_RUNNER_HANG=1 xcodebuild test-without-building "${opts[@]}" -only-testing:RubikUITests/RubikUITests/${{ matrix.test }} -test-iterations 8 > out.txt 2>&1 || true
+          grep -E "HANG|Test Case|error:|t = .*(Tap|Synth)" out.txt | cut -c1-200
