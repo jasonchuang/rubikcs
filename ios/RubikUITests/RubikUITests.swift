@@ -10,22 +10,26 @@ final class RubikUITests: XCTestCase {
         app = XCUIApplication()
         app.resetAuthorizationStatus(for: .camera)
         app.launch()
-        openInput()
+        openHome()
     }
 
-    /// App 會接回上次的畫面，所以每個測試都先回到填色畫面。
-    private func openInput() {
-        XCTAssertTrue(button("解方塊").waitForExistence(timeout: slow), "網頁沒有載入")
-        button("解方塊").tap()
-        if button("改顏色").waitForExistence(timeout: 2) { button("改顏色").tap() }
+    /// App 會接回上次的畫面，所以每個測試都先回到首頁。
+    private func openHome() {
+        let home = button("首頁"), solve = button(startingWith: "幫我解開")
+        let end = Date().addingTimeInterval(slow)
+        while !home.exists && !solve.exists && Date() < end { sleep(1) }
+        if home.exists { home.tap() }
+        XCTAssertTrue(solve.waitForExistence(timeout: slow), "首頁沒有載入")
     }
 
     override func tearDown() { snap("end") }
 
-    /// 有 aria-pressed 的按鈕（例如上方分頁）在 iOS 會變成開關，所以兩種都找。
-    private func button(_ name: String) -> XCUIElement {
+    /// 有 aria-pressed 的按鈕在 iOS 會變成開關，所以兩種都找。
+    private func button(_ name: String) -> XCUIElement { control("label == %@", name) }
+    private func button(startingWith s: String) -> XCUIElement { control("label BEGINSWITH %@", s) }
+    private func control(_ match: String, _ name: String) -> XCUIElement {
         app.webViews.descendants(matching: .any).matching(NSPredicate(
-            format: "label == %@ AND (elementType == %d OR elementType == %d)", name,
+            format: match + " AND (elementType == %d OR elementType == %d)", name,
             XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.switch.rawValue)).firstMatch
     }
 
@@ -41,7 +45,11 @@ final class RubikUITests: XCTestCase {
     }
 
     func testSolveAndResumeAfterRelaunch() {
-        snap("1-input")
+        sleep(4)
+        snap("1-home")
+        button(startingWith: "幫我解開").tap()
+        XCTAssertTrue(button("自己點顏色").waitForExistence(timeout: slow))
+        button("自己點顏色").tap()
         button("隨機範例").tap()
         button("算出解法").tap()
         XCTAssertTrue(button("下一步").waitForExistence(timeout: slow), "沒有算出解法")
@@ -56,7 +64,7 @@ final class RubikUITests: XCTestCase {
     }
 
     func testTraining() {
-        button("練招式").tap()
+        button(startingWith: "教我方法").tap()
         XCTAssertTrue(text(startingWith: "照箭頭的方向").waitForExistence(timeout: slow))
         sleep(1)
         snap("3-training")
@@ -70,10 +78,10 @@ final class RubikUITests: XCTestCase {
         XCTAssertTrue(text(startingWith: "請先打開藍牙").waitForExistence(timeout: slow), "沒有收到藍牙狀態")
     }
 
-    /// algs.js 沒有載入時，網頁會把「公式」分頁藏起來。
+    /// algs.js 沒有載入時，網頁會把「公式大全」藏起來。
     func testAlgorithms() {
-        XCTAssertTrue(button("公式").waitForExistence(timeout: slow), "公式資料沒有載入")
-        button("公式").tap()
+        XCTAssertTrue(button("公式大全").waitForExistence(timeout: slow), "公式資料沒有載入")
+        button("公式大全").tap()
         XCTAssertTrue(text(startingWith: "一層一層解會用到的公式").waitForExistence(timeout: slow))
         sleep(1)
         snap("6-algorithms")
@@ -81,6 +89,8 @@ final class RubikUITests: XCTestCase {
 
     /// 模擬器沒有真鏡頭，WebKit 會給一個假畫面。這裡確認授權、開啟和預覽都接通，不測顏色準不準。
     func testCameraOpens() {
+        button(startingWith: "幫我解開").tap()
+        XCTAssertTrue(button("開鏡頭掃描").waitForExistence(timeout: slow))
         button("開鏡頭掃描").tap()
 
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
