@@ -192,7 +192,8 @@ function peek(src,w,h){
   for(let i=0;i<9;i++){const ch=[[],[],[]];
     for(let y=-24;y<=24;y+=3)for(let x=-24;x<=24;x+=3){const p=(((i/3|0)*100+50+y)*SEE+i%3*100+50+x)*4;ch.forEach((a,c)=>a.push(d[p+c]))}
     ch.forEach(a=>{a.sort((p,q)=>p-q);if(i!==4)rough=Math.max(rough,a[a.length*.85|0]-a[a.length*.15|0])});rgb.push(ch.map(a=>a[a.length>>1]))}
-  return{found,box,rgb,rough,cls:rgb.map(c=>Eye.nearest(c,REF).c)}}
+  return{found,box,rgb,rough,dark:rgb.some(c=>Math.max(...c)<46),cls:rgb.map(c=>Eye.nearest(c,REF).c)}}
+const DARK=['太暗了，看不清楚','拿到亮一點的地方，對準方塊'];   // 全黑的格子拉亮後會像白色，所以不能收
 function mark(r){
   mx.clearRect(0,0,MW,MW);const {x,y,size}=r.box,u=size*MW/3,X=(x-size/2)*MW,Y=(y-size/2)*MW;
   mx.lineWidth=7;mx.strokeStyle=r.found?'#ffd61f':'#ffffffcc';mx.setLineDash(r.found?[]:[20,14]);mx.beginPath();mx.roundRect?.(X-6,Y-6,size*MW+12,size*MW+12,26);mx.stroke();mx.setLineDash([]);
@@ -200,9 +201,9 @@ function mark(r){
 function tick(){
   const v=$('vid');if(!live||document.hidden||!v.videoWidth||Date.now()<live.rest)return;
   const r=seenNow=peek(v,v.videoWidth,v.videoHeight);mark(r);
-  const old=shots.some(s=>K.same(s,r.rgb)),key=r.cls.join(),good=r.found&&r.rough<44&&!old;
+  const old=shots.some(s=>K.same(s,r.rgb)),key=r.cls.join(),good=r.found&&r.rough<44&&!r.dark&&!old;
   live.same=good&&key===live.key?live.same+1:0;live.key=key;
-  if(r.found&&old){if(++live.old>9)say(ASK()[0],'這一面拍過囉',live.old===10)}else{live.old=0;if(good)say('看到了，別動喔','',false);else say(...ASK(),false)}
+  if(r.found&&old){if(++live.old>9)say(ASK()[0],'這一面拍過囉',live.old===10)}else{live.old=0;if(good)say('看到了，別動喔','',false);else if(r.found&&r.dark)say(...DARK,false);else say(...ASK(),false)}
   if(live.same>=3)take(r.rgb)}
 // 拍到一面：閃一下，再示範怎麼翻到下一面
 async function take(rgb){
@@ -232,6 +233,7 @@ $('go').onclick=begin;$('all').onclick=begin;
 $('shot').onclick=()=>{
   if(byPic){$('file').value='';$('file').click();return}
   const v=$('vid');if(!live||!v.videoWidth||live.rest===Infinity)return;const r=peek(v,v.videoWidth,v.videoHeight);
+  if(r.dark){say(...DARK);return}
   if(shots.some(s=>K.same(s,r.rgb))){say(ASK()[0],'這一面拍過囉');return}take(r.rgb)};
 $('redo').onclick=()=>{if(shots.length===6||!shots.length)return;shots.pop();rolling++;$('howto').hidden=true;drawDots();if(live)Object.assign(live,{rest:Date.now()+900,same:0});say('好，重拍這一面',shots.length?'拿回剛剛那一面':'哪一面都可以')};
 // 鏡頭不能用時，改用手機的相機一張一張拍
@@ -239,8 +241,8 @@ $('file').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);
   try{const m=new Image();m.src=url;await m.decode();const w=m.naturalWidth,h=m.naturalHeight,r=peek(m,w,h),q=Math.min(w,h);rolling++;$('howto').hidden=true;
     mark(r);mx.globalCompositeOperation='destination-over';mx.drawImage(m,(w-q)/2,(h-q)/2,q,q,0,0,MW,MW);mx.globalCompositeOperation='source-over';
-    pic=r;$('shotRow').hidden=r.found;$('picRow').hidden=!r.found;
-    if(!r.found){pic=null;say('找不到方塊','拍近一點、拍正一點，再試一次')}
+    pic=r;const ok=r.found&&!r.dark;$('shotRow').hidden=ok;$('picRow').hidden=!ok;
+    if(!ok){pic=null;if(r.found)say(...DARK);else say('找不到方塊','拍近一點、拍正一點，再試一次')}
     else if(shots.some(s=>K.same(s,r.rgb)))say('這面好像拍過了','要換下一面喔');
     else say('圓點的顏色對嗎？','');
   }catch{say('這張打不開','再拍一次看看')}
