@@ -49,16 +49,19 @@ struct CubeWebView: UIViewRepresentable {
         if (now && !found) send('found');
         found = now;
       });
+      // 三個版本的說明文字開頭不同：初學者版、中學生版、小學生版
+      const starts = ['這裡不能直接開鏡頭', '鏡頭沒有開放', '可能沒有按「允許」'];
       const denied = e => {
-        if (!e.textContent.startsWith('這裡不能直接開鏡頭')) return;
+        if (!starts.some(t => e.textContent.startsWith(t))) return;
         const b = document.createElement('button');
         b.textContent = '打開「設定」';
-        b.style.cssText = 'display:block;width:100%;margin-top:8px';
+        b.style.cssText = 'display:block;width:100%;margin-top:8px' + (e.closest('#nocam') ? ';text-decoration:underline' : '');
         b.onclick = () => send('settings');
-        e.replaceChildren('還沒有允許使用鏡頭。請到「設定」打開這個 App 的相機權限，或先用「拍照或選照片」。', b);
+        e.replaceChildren('還沒有允許使用鏡頭。請到「設定」打開這個 App 的相機權限，或先用' + (e.id === 'why' ? '別的方法。' : '「拍照或選照片」。'), b);
       };
       watch('camMsg', denied);
       watch('chkS', denied);
+      watch('why', denied);
       const row = location.pathname.startsWith('/easy/') && document.querySelector('#home .mid');
       if (row) {
         const b = document.createElement('button');
