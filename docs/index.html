@@ -86,6 +86,7 @@ ol.list b{font-weight:900}ol.list button[aria-current=true]{background:var(--go)
 .door{min-height:72px;text-align:start;padding:10px 18px;border-radius:14px}.door b{display:block;font-size:22px;line-height:1.3;font-weight:900}.door span{font-size:15px;font-weight:500}
 .easy .full,.easy #msg:empty{display:none}
 .steps #cv{height:min(62vw,36svh,300px)}#stepTop .now{min-height:62px}#note{text-align:center;font-size:16px;line-height:1.45;min-height:70px;margin:4px 0 8px;text-wrap:pretty}#check{margin:0 0 20px}
+#playNote{text-align:center;font-weight:900;line-height:1.45;min-height:48px;text-wrap:balance}
 #party{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:9}#party i{position:absolute;top:-30px;width:16px;height:16px;border-radius:4px;border:2px solid #10131c;animation:fall 2.6s ease-in both}
 @keyframes fall{to{transform:translateY(calc(100vh + 60px)) rotate(var(--r))}}
 </style>
@@ -137,6 +138,7 @@ ol.list b{font-weight:900}ol.list button[aria-current=true]{background:var(--go)
       <div class="now" aria-live="polite"><strong id="trT"></strong><span id="trS"></span></div>
       <div class="row"><button id="trUndo">復原</button><button id="trHint">提示</button><button id="trGo">重來</button></div>
     </div>
+    <p id="playNote" role="status" hidden></p>
     <div id="algTop" hidden>
       <div class="now" aria-live="polite"><strong id="alT"></strong><span id="alS"></span></div>
       <div class="row"><button id="alBack">上一步</button><button id="alPlay" class="go">播放</button><button id="alNext">下一步</button></div>
@@ -164,8 +166,8 @@ ol.list b{font-weight:900}ol.list button[aria-current=true]{background:var(--go)
     <button id="check"></button>
     <h2 id="cnt"></h2>
     <div class="moves" id="moves"></div>
-    <div class="row"><button id="auto">自動播放</button><button id="edit">改顏色</button></div>
-    <button id="way" style="width:100%;margin-top:8px"></button>
+    <div class="row"><button id="auto">自動播放</button><button id="pace"></button></div>
+    <div class="row" style="margin-top:8px"><button id="edit">改顏色</button><button id="way"></button></div>
     <ol class="list" id="stages"></ol>
   </div>
   <div id="trBot" hidden>
@@ -190,7 +192,6 @@ ol.list b{font-weight:900}ol.list button[aria-current=true]{background:var(--go)
     <div class="pad" id="pad"></div>
     <div class="row"><button id="mix">打亂</button><button id="pUndo">復原</button><button id="reset">重來</button></div>
     <button id="fromHere" class="go big" style="margin-top:8px">從這裡教我解</button>
-    <p class="note" id="playNote">在方塊上滑動，就會轉那一層。拖曳旁邊的空白處可以換角度。</p>
   </div>
   <fieldset id="grip"><legend>習慣哪一色朝下</legend><div class="pal" id="bases"></div><p id="gripT"></p></fieldset>
 </div></div>
@@ -536,7 +537,7 @@ let hand=false;   // 使用者選了自己點顏色
 const blank=()=>C.solved.map((c,i)=>i%9===4?c:-1);
 const still=matchMedia('(prefers-reduced-motion:reduce)');
 const none=()=>Array(54).fill(null);
-let S={mode:'home',snd:true,st:blank(),raw:none(),q:[],face:2,pick:0,from:null,sol:[],step:0,ok:0,re:false,base:0,ph:null,sk:[0,0,0,0,0,0,0,0],tg:0,aset:'base',aid:'B1',kn:[],afirst:false,way:'learn',play:C.solved.slice(),hist:[]};
+let S={mode:'home',snd:true,pace:0,st:blank(),raw:none(),q:[],face:2,pick:0,from:null,sol:[],step:0,ok:0,re:false,base:0,ph:null,sk:[0,0,0,0,0,0,0,0],tg:0,aset:'base',aid:'B1',kn:[],afirst:false,way:'learn',play:C.solved.slice(),hist:[]};
 // 拿法：S.base 朝下，對面的顏色朝上。G 是正面固定時的基準拿法，整個網頁都照它
 const gripOf=b=>C.hold((b+3)%6,b%3===2?0:2);
 let G=gripOf(0),plan=[],hd=G,undo=[],bad=[],cube=S.st,anim=null,auto=0,busy=false;
@@ -548,7 +549,7 @@ window.claude?.hot?.snapshot?.(()=>S);
 const okS=a=>Array.isArray(a)&&a.length===54&&a.every(v=>Number.isInteger(v)&&v>=-1&&v<6);
 const okM=a=>Array.isArray(a)&&a.every(v=>Number.isInteger(v)&&v>=0&&v<18);
 const okR=a=>Array.isArray(a)&&a.length===54&&a.every(c=>c===null||Array.isArray(c)&&c.length===3&&c.every(Number.isFinite));
-const load=d=>{if(d&&okS(d.st)&&okS(d.play)&&okM(d.sol)&&Array.isArray(d.hist)&&d.hist.every(v=>Number.isInteger(v)&&v>=0&&v<24)&&['home','input','steps','play','train','algs'].includes(d.mode)&&(d.mode!=='steps'||okS(d.from)&&!C.parse(d.from).err))S={...S,...d,snd:d.snd!==false,aset:typeof d.aset==='string'?d.aset:'base',aid:typeof d.aid==='string'?d.aid:'B1',kn:Array.isArray(d.kn)?d.kn.filter(v=>typeof v==='string'):[],afirst:!!d.afirst,sk:Array.isArray(d.sk)&&d.sk.length===8&&d.sk.every(v=>[0,1,2,3].includes(v))?d.sk:S.sk,tg:Number.isInteger(d.tg)&&d.tg>=0&&d.tg<8?d.tg:0,base:Number.isInteger(d.base)&&d.base>=0&&d.base<6?d.base:0,ph:Array.isArray(d.ph)&&d.ph.length===2&&d.ph.every(v=>Number.isInteger(v)&&v>=0&&v<6)&&d.ph[0]%3!==d.ph[1]%3?d.ph:null,ok:Number.isInteger(d.ok)?d.ok:0,re:!!d.re&&okS(d.from),way:d.way==='fast'?'fast':'learn',raw:okR(d.raw)?d.raw:none(),q:Array.isArray(d.q)?d.q.filter(Number.isInteger):[]}};
+const load=d=>{if(d&&okS(d.st)&&okS(d.play)&&okM(d.sol)&&Array.isArray(d.hist)&&d.hist.every(v=>Number.isInteger(v)&&v>=0&&v<24)&&['home','input','steps','play','train','algs'].includes(d.mode)&&(d.mode!=='steps'||okS(d.from)&&!C.parse(d.from).err))S={...S,...d,snd:d.snd!==false,pace:[0,1,2].includes(d.pace)?d.pace:0,aset:typeof d.aset==='string'?d.aset:'base',aid:typeof d.aid==='string'?d.aid:'B1',kn:Array.isArray(d.kn)?d.kn.filter(v=>typeof v==='string'):[],afirst:!!d.afirst,sk:Array.isArray(d.sk)&&d.sk.length===8&&d.sk.every(v=>[0,1,2,3].includes(v))?d.sk:S.sk,tg:Number.isInteger(d.tg)&&d.tg>=0&&d.tg<8?d.tg:0,base:Number.isInteger(d.base)&&d.base>=0&&d.base<6?d.base:0,ph:Array.isArray(d.ph)&&d.ph.length===2&&d.ph.every(v=>Number.isInteger(v)&&v>=0&&v<6)&&d.ph[0]%3!==d.ph[1]%3?d.ph:null,ok:Number.isInteger(d.ok)?d.ok:0,re:!!d.re&&okS(d.from),way:d.way==='fast'?'fast':'learn',raw:okR(d.raw)?d.raw:none(),q:Array.isArray(d.q)?d.q.filter(Number.isInteger):[]}};
 
 // ---- 語音和慶祝 ----
 // talk 自己判斷開關，也不重複唸同一句；要重唸時 force 給 true
@@ -645,7 +646,7 @@ function drawShot(){
 function layout(){
   const m=S.mode,p=!!img,c=!!chk;
   $('inputTop').hidden=$('inputBot').hidden=m!=='input'||p;$('shot').hidden=!p;$('chk').hidden=!c||p;
-  $('cubeTop').hidden=m==='input'||p||c;$('homeTop').hidden=m!=='home';$('stepTop').hidden=m!=='steps';$('stepBot').hidden=m!=='steps'||p||c;$('trTop').hidden=$('trBot').hidden=m!=='train';$('algTop').hidden=$('algBot').hidden=m!=='algs';$('playBot').hidden=m!=='play';$('grip').hidden=p||c||m==='home'}
+  $('cubeTop').hidden=m==='input'||p||c;$('homeTop').hidden=m!=='home';$('stepTop').hidden=m!=='steps';$('stepBot').hidden=m!=='steps'||p||c;$('trTop').hidden=$('trBot').hidden=m!=='train';$('algTop').hidden=$('algBot').hidden=m!=='algs';$('playBot').hidden=$('playNote').hidden=m!=='play';$('grip').hidden=p||c||m==='home'}
 function closeShot(){if(live){live.stream.getTracks().forEach(t=>t.stop());clearInterval(live.timer);$('vid').srcObject=null;live=null}img=null;layout()}
 // ---- 開著鏡頭掃描 ----
 let camOff=false;
@@ -842,6 +843,11 @@ cvSize.observe(cv);document.fonts?.ready.then(draw);
 // 自己轉時，在貼紙上滑動會轉那一層；其他情況拖曳是換角度
 let drag=null;
 const inside=(q,x,y)=>{let s=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];s+=Math.sign((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]))}return Math.abs(s)===4};
+// 手指常會落在貼紙邊緣外一點點，差距在 14px 內就算碰到最近的那一格
+const touched=(x,y)=>{
+  const s=spots.find(s=>inside(s.q,x,y));if(s)return s;let best=null,D=14;
+  for(const t of spots)for(let i=0;i<4;i++){const a=t.q[i],b=t.q[(i+1)%4],u=b[0]-a[0],v=b[1]-a[1],k=Math.max(0,Math.min(1,((x-a[0])*u+(y-a[1])*v)/(u*u+v*v))),d=Math.hypot(x-a[0]-u*k,y-a[1]-v*k);if(d<D){D=d;best=t}}
+  return best};
 function swipe(t,dx,dy){
   // 手指方向最接近貼紙的哪個方向，就讓那一層往那邊轉
   const fit=t.d.map(([a,b])=>(a*dx+b*dy)/Math.hypot(a,b)),k=Math.abs(fit[0])>Math.abs(fit[1])?0:1,n=C.N[t.f],d=AX[t.f][k].map(v=>v*Math.sign(fit[k]));
@@ -849,13 +855,18 @@ function swipe(t,dx,dy){
   const m=l>0?f*3+2:l<0?(f+3)%6*3:18+f;S.mode==='train'?trainMove(m):play(m,true,true)}
 cv.onpointerdown=e=>{
   if(drag)return;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let hit=null;
-  if(S.mode==='play'||S.mode==='train'){if(anim){settle();draw()}hit=spots.find(s=>inside(s.q,x,y))}
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,hit};cv.setPointerCapture(e.pointerId)};
-cv.onpointermove=e=>{
+  if(S.mode==='play'||S.mode==='train'){if(anim){settle();draw()}hit=touched(x,y)}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,hit};cv.setPointerCapture(e.pointerId)};
+const slide=e=>{
   if(!drag||drag.id!==e.pointerId||drag.used)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(drag.hit){if(Math.hypot(dx,dy)>14){drag.used=true;swipe(drag.hit,dx,dy)}return}
   aim.y-=dx*.011;aim.p=Math.max(-1.3,Math.min(1.3,aim.p+dy*.011));drag.x=e.clientX;drag.y=e.clientY;wake()};
-cv.onpointerup=cv.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null};
+cv.onpointermove=slide;cv.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null};
+// 放開時再算一次：有些瀏覽器滑得很快時，中途不會回報移動
+cv.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return;slide(e);
+  if(S.mode==='play'&&!drag.hit&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>14)$('playNote').textContent='換了角度。要轉一層，請從方塊上開始滑。';
+  drag=null};
 
 // ---- 逐步解法 ----
 // 不用代號：寫出哪一層、往哪裡轉（都是從自己這邊看）
@@ -880,8 +891,9 @@ function drawStep(){
   $('bar').style.width=k/n*100+'%';$('back').disabled=$('again').disabled=!k;$('next').disabled=false;
   const last=x&&!fast&&plan[k]?.st!==x.st;$('check').disabled=!k;$('check').className=last?'go':'';
   $('check').textContent=last?`做完了，拍照檢查第 ${x.st+1} 關`:'拍照檢查有沒有轉錯';
-  $('auto').textContent=auto?'暫停':k===n?'從頭播放':'自動播放，跟著轉';
-  $('way').textContent=fast?'看初學者解法':`看最短解法（${S.sol.length} 步）`;
+  $('auto').textContent=auto?'暫停':k===n?'從頭播放':'自動播放';
+  $('pace').textContent=`速度：${PACE[S.pace][0]}`;
+  $('way').textContent=fast?'看初學者解法':`最短解法（${S.sol.length} 步）`;
   $('cnt').textContent=fast?`最短解法，共 ${n} 步`:k?`第 ${cur.st+1} 關：${ST[cur.st][0]}`:'從一層開始，一層一層往上解';
   $('note').textContent=fast?'電腦找的捷徑，步數少，但中途看不出規律。':k?x.note:'中心塊永遠不會動，它決定那一面的顏色。角塊有三個顏色，邊塊有兩個。黑框標記是現在要處理的那一塊。';
   if(cheer){const z=plan[k];$('nowT').textContent=z?`第 ${x.st+1} 關過了！`:'你解開了！';$('nowS').textContent=z?`${ST[x.st][0]}完成，還有 ${8-x.st-1} 關`:'整顆方塊都回到原位了';$('note').textContent=z?`下一關「${ST[z.st][0]}」：${ST[z.st][1]}`:'想自己學會解，可以回首頁按「教我方法」。';$('next').textContent=z?'下一關':'回首頁'}
@@ -908,10 +920,11 @@ function step(k,demo){
   const c=plan[k-1];own=!demo&&!auto&&S.way==='learn'&&c&&S.sk[c.st]===3&&!shown.has(c.c)&&plan[k-2]?.c!==c.c&&chunkEnd(c.c)>k?c.c:0;
   if(own){anim=null;S.step=k;cube=stateAt(k-1);grip(C.hold(G.u,c.h));look(2);drawStep();talk($('nowT').textContent);keep();return}
   anim=null;S.step=k;cube=stateAt(Math.max(0,k-1));grip(holdAt(k));
-  const x=plan[k-1];if(x&&x.m>=0){look(x.r/3|0);hint=x.r;wake();hintT=setTimeout(()=>{hint=-1;spin(x.m,0,650)},900)}else{look(2);wake()}
-  drawStep();keep();
+  const x=plan[k-1];if(x&&x.m>=0){look(x.r/3|0);hint=x.r;wake();const q=rush();hintT=setTimeout(()=>{hint=-1;spin(x.m,0,q?350:650)},q?300:900)}else{look(2);wake()}
+  drawStep();keep();if(rush())return;
   talk((x&&S.way==='learn'&&!demo&&plan[k-2]?.st!==x.st?`第 ${x.st+1} 關，${C.stages(S.base,G.f)[x.st][0]}。`:'')+$('nowT').textContent,true)}
-const PACE=4500;let nextAt=0;   // 自動播放每步的毫秒數，讓人跟得上
+const PACE=[['慢',4500],['中',2500],['快',1000]];let nextAt=0;   // 自動播放每步的毫秒數。慢：跟著轉；快：只看過程，不唸
+const rush=()=>auto&&S.pace===2;
 const halt=()=>{clearInterval(auto);auto=0};
 $('next').onclick=()=>{halt();if(own){ownDone();return}
   if(cheer&&S.step===plan.length){S.done=true;show('home');return}
@@ -920,16 +933,17 @@ $('next').onclick=()=>{halt();if(own){ownDone();return}
 $('back').onclick=()=>{halt();if(S.step)step(cheer?S.step:S.step-1,true)};
 $('again').onclick=()=>{halt();if(own)shown.add(own);step(S.step,true)};
 $('moves').onclick=e=>{const b=e.target.closest('button');if(b){halt();step(+b.dataset.k,true)}};
+$('pace').onclick=()=>{S.pace=(S.pace+1)%3;if(rush())hush();if(auto)nextAt=Math.min(nextAt,Date.now()+PACE[S.pace][1]);$('pace').textContent=`速度：${PACE[S.pace][0]}`;keep()};
 $('auto').onclick=()=>{
   if(auto){halt();drawStep();return}
-  auto=setInterval(()=>{if(Date.now()<Math.max(talkEnd,nextAt))return;nextAt=Date.now()+PACE;if(S.step>=plan.length){halt();drawStep()}else step(S.step+1)},200);nextAt=Date.now()+PACE;
+  auto=setInterval(()=>{if(Date.now()<Math.max(rush()?0:talkEnd,nextAt))return;nextAt=Date.now()+PACE[S.pace][1];if(S.step>=plan.length){halt();drawStep()}else step(S.step+1)},200);nextAt=Date.now()+PACE[S.pace][1];
   step(S.step>=plan.length?0:S.step+1)};
 $('stages').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){halt();step(+b.dataset.k);scrollTo(0,0)}};
 $('way').onclick=()=>{S.way=S.way==='fast'?'learn':'fast';S.step=S.ok=0;show('steps')};
 $('edit').onclick=()=>{if(S.st.join()!==S.from.join()){S.st=S.from.slice();S.raw=none();S.q=[]}undo=[];show('input')};
 
 // ---- 自己轉 ----
-const TIP='在方塊上滑動，就會轉那一層。拖曳旁邊的空白處可以換角度。';
+const TIP='在方塊上滑動，就會轉那一層。拖旁邊的空白處可以換角度。';
 function drawPad(){$('pad').innerHTML=[0,3,4,1,2,5].flatMap(e=>[0,2].map(a=>`<button data-r="${e*3+a}" aria-label="${FN[e]}面${AMT[a]}"><i style="background:${HEX[hd.face[e]]}"></i>${FN[e]} ${a?'↺':'↻'}</button>`)).join('')}
 function play(m,log=true,touch=false){
   finish();S.play=flat(m).reduce(C.turn,S.play);if(log)S.hist.push(m);
@@ -937,13 +951,16 @@ function play(m,log=true,touch=false){
   if(!touch&&m<18)look(hd.face.indexOf(m/3|0));
   $('playNote').textContent=TIP;
   spin(m,0,220,()=>{if(S.mode==='play'&&S.hist.length&&S.play.every((v,i)=>v===C.solved[i]))$('playNote').textContent='解開了！'});
-  $('pUndo').disabled=!S.hist.length;keep()}
+  $('pUndo').disabled=!S.hist.length&&!was;keep()}
 // 相對於目前拿法的轉動，換成實際的面
 const rel=x=>hd.face[x/3|0]*3+x%3;
 $('pad').onclick=e=>{const b=e.target.closest('button');if(b){finish();play(rel(+b.dataset.r))}};
-$('pUndo').onclick=()=>{if(S.hist.length){const m=S.hist.pop();play(m>17?18+(m-15)%6:(m/3|0)*3+2-m%3,false,true)}};
-const set=s=>{anim=null;S.play=cube=s;S.hist=[];S.ph=null;grip(G);drawPad();$('pUndo').disabled=true;$('playNote').textContent=TIP;look(2);keep()};
-$('mix').onclick=()=>set(mixed());$('reset').onclick=()=>set(C.solved.slice());
+let was=null;   // 打亂或重來之前的樣子
+$('pUndo').onclick=()=>{if(!S.hist.length&&was){const w=was;was=null;set(w.play);S.hist=w.hist;S.ph=w.ph;if(w.ph)grip(C.hold(...w.ph));drawPad();$('pUndo').disabled=!S.hist.length;look(2);keep();return}
+  if(S.hist.length){const m=S.hist.pop();play(m>17?18+(m-15)%6:(m/3|0)*3+2-m%3,false,true)}};
+const set=s=>{anim=null;was=null;S.play=cube=s;S.hist=[];S.ph=null;grip(G);drawPad();$('pUndo').disabled=true;$('playNote').textContent=TIP;look(2);keep()};
+const renew=s=>{finish();const w={play:S.play,hist:S.hist,ph:S.ph};set(s);was=w;$('pUndo').disabled=false};
+$('mix').onclick=()=>renew(mixed());$('reset').onclick=()=>renew(C.solved.slice());
 $('fromHere').onclick=()=>start(S.play);
 
 // ---- 練招式：同一招練三次，提示一次比一次少 ----
@@ -1099,7 +1116,7 @@ function show(m){
   if(m==='steps'){build();cube=stateAt(S.step);grip(holdAt(S.step));look(2);drawStep()}
   if(m==='train')level();
   if(m==='algs')openAlg(S.aid,true);
-  if(p){cube=S.play;if(S.ph)grip(C.hold(...S.ph));drawPad();$('pUndo').disabled=!S.hist.length;look(2)}
+  if(p){$('playNote').textContent=TIP;cube=S.play;if(S.ph)grip(C.hold(...S.ph));drawPad();$('pUndo').disabled=!S.hist.length&&!was;look(2)}
   wake();keep();awake();scrollTo(0,0)}
 // 首頁：方塊自己轉回來一次，並接回還沒做完的步驟
 function welcome(){
