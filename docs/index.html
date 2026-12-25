@@ -82,6 +82,7 @@ ol.list b{font-weight:900}ol.list button[aria-current=true]{background:var(--go)
 .head{display:flex;align-items:center;gap:8px;margin-bottom:10px}.head h1{flex:1;margin:0;font-size:22px;line-height:1.2}.head button{min-height:44px;padding:4px 14px;font-size:15px}
 .home .head h1{font-size:clamp(26px,7.4vw,36px)}.home .stage{min-height:100vh;min-height:100svh}.home #cv{height:min(66vw,36svh,300px)}
 #homeTop{display:grid;gap:10px;padding-top:8px}#homeTop>p{text-align:center;font-size:18px;font-weight:900;margin-bottom:4px}
+#ages{text-align:center;font-size:15px}#ages a{color:inherit;font-weight:900;display:inline-block;padding:10px 8px;text-underline-offset:3px}
 .door{min-height:72px;text-align:start;padding:10px 18px;border-radius:14px}.door b{display:block;font-size:22px;line-height:1.3;font-weight:900}.door span{font-size:15px;font-weight:500}
 .easy .full,.easy #msg:empty{display:none}
 .steps #cv{height:min(62vw,36svh,300px)}#stepTop .now{min-height:62px}#note{text-align:center;font-size:16px;line-height:1.45;min-height:70px;margin:4px 0 8px;text-wrap:pretty}#check{margin:0 0 20px}
@@ -130,6 +131,7 @@ ol.list b{font-weight:900}ol.list button[aria-current=true]{background:var(--go)
       <button id="tabSolve" class="door"><b>幫我解開</b><span>掃描你的方塊，跟著一步一步轉</span></button>
       <button id="tabTrain" class="door"><b>教我方法</b><span>從第一招開始，學會自己解</span></button>
       <div class="row"><button id="tabAlgs">公式大全</button><button id="tabPlay">自己轉</button></div>
+      <p id="ages">也有專屬版本：<a href="easy/index.html">小學生版</a><a href="teen/index.html">中學生版</a></p>
     </div>
     <div id="trTop" hidden>
       <div class="now" aria-live="polite"><strong id="trT"></strong><span id="trS"></span></div>
