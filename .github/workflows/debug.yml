@@ -1,0 +1,46 @@
+name: 確認 PR 9 不會自動拍（暫時）
+on:
+  push:
+    paths: ['.github/workflows/debug.yml']
+permissions:
+  contents: read
+jobs:
+  camera:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, after]
+    name: ${{ matrix.version }}
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: 換成 PR 9 的小學生版
+        if: matrix.version == 'after'
+        run: git fetch --depth=1 origin claude/project-thread-sloh92 && git checkout FETCH_HEAD -- ../docs/easy && git log -1 --format=%h FETCH_HEAD
+      - name: 開鏡頭，等 60 秒
+        run: |
+          perl -0pi -e 's/sleep\(20\)/for i in 1...4 { sleep(15); snap("t\\(i * 15)") }/' EasyUITests/EasyUITests.swift
+          grep -n 'snap("t' EasyUITests/EasyUITests.swift
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" >/dev/null
+          opts=(-project Rubik.xcodeproj -scheme 懶人版 -destination "id=$id" -derivedDataPath build -quiet)
+          xcodebuild build-for-testing "${opts[@]}"
+          xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/Easy.app
+          xcrun simctl spawn "$id" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+          xcrun simctl launch "$id" io.github.jasonchuang.rubikcs.easy; sleep 60
+          xcrun simctl terminate "$id" io.github.jasonchuang.rubikcs.easy
+          xcodebuild test-without-building "${opts[@]}" -only-testing:EasyUITests/EasyUITests/testCameraOpens -resultBundlePath result.xcresult
+      - name: 結果與畫面
+        if: always()
+        run: |
+          xcrun xcresulttool get test-results tests --path result.xcresult | jq -r '.. | objects | select(.nodeType? | IN("Test Case","Failure Message")) | "\(.nodeType): \(.name) \(.result // "") \(.duration // "")"' || true
+          xcrun xcresulttool export attachments --path result.xcresult --output-path shots >/dev/null || true
+          jq -r '.[] | .testIdentifier as $t | .attachments[] | select(.suggestedHumanReadableName | test("png")) | "\($t)\t\(.exportedFileName)\t\(.suggestedHumanReadableName)"' shots/manifest.json |
+          while IFS=$'\t' read -r test file name; do
+            echo "=== $test | $name"
+            sips -s format jpeg -s formatOptions 45 -Z 720 "shots/$file" --out shot.jpg >/dev/null 2>&1 && echo "IMG:$(base64 -i shot.jpg | tr -d '\n')"
+          done
