@@ -6,6 +6,6 @@
 
 - `docs/index.html`：整個網頁，不需要安裝或建置，用瀏覽器打開即可。顏色辨識和解法都在瀏覽器裡計算，鏡頭畫面和照片不會上傳。
 - `docs/easy/`：給小學生的簡單版「方塊小幫手」。只有拍六面、跟著箭頭轉（約 20 步）兩件事。`core.js` 是從 `docs/index.html` 複製的演算法，要改就兩邊一起改（測試會檢查）；`kid.js` 判斷照片是哪一面、選好轉的拿法；`cube3.js` 畫立體方塊。`huninn.woff2` 是 [Huninn](https://github.com/justfont/Huninn) 字型（SIL OFL 1.1）只留用到的字，改了文字要重新產生。
-- `docs/teen/`：給中學生的「速解特訓」。掃描方塊後用 CFOP（十字、F2L、OLL、PLL）示範解法，另有公式抽考和比賽計時器。`cfop.js` 是 CFOP 解題，公式取自 `docs/algs.js`；`timer.js` 算平均；`cube.js` 畫方塊和播放公式；`scan.js` 拍六面，辨識沿用 `docs/easy/` 的 `core.js` 和 `kid.js`。成績只存在瀏覽器裡。
+- `docs/teen/`：給中學生的「速解特訓」。掃描方塊後用 CFOP（十字、F2L、OLL、PLL）示範解法，另有公式抽考、手順練習和比賽計時器。`flow.js` 把公式接成一串，算出每步用哪根手指、哪裡換握；`cfop.js` 是 CFOP 解題，公式取自 `docs/algs.js`；`timer.js` 算平均；`cube.js` 畫方塊和播放公式；`scan.js` 拍六面，辨識沿用 `docs/easy/` 的 `core.js` 和 `kid.js`。成績只存在瀏覽器裡。
 - `docs/algs.js`：公式大全的資料（入門、F2L 41 條、OLL 57 條、PLL 21 條）。圖和動畫都由公式反推，要改公式只改這個檔案。
 - `test/`：公式、解題演算法、顏色辨識和檢查點的測試，用 `node --test` 執行（Node 20 以上）。

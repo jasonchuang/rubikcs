@@ -36,3 +36,25 @@ test('成績：去掉最快和最慢再平均，+2 與 DNF 照規則算', () => 
   assert.equal(T.value(r(10000, 1)), 12000);
   assert.equal(T.fmt(9876), '9.87'); assert.equal(T.fmt(75040), '1:15.04'); assert.equal(T.fmt(Infinity), 'DNF'); assert.equal(T.fmt(null), '–');
 });
+
+const Fl = new Function('C', 'F', read('teen/flow.js') + ';return flowCore(C,F)')(C, T);
+test('手順：基本功都是手腕動作時，標準的 T 型不用換握', () => {
+  const sw = a => Fl.hands(a.split(' ')).filter(s => s.swap).length;
+  for (const a of ["R U R' U'", "R' F R F'", "R U R' U R U2 R'", cases.PT.alg]) assert.equal(sw(a), 0, a);
+  assert.ok(sw("R U R U R U R U R U R") >= 1);
+});
+test('手順：手腕角度連得起來，換握之外不會跳動', () => {
+  for (const c of Object.values(cases)) { let w = null;
+    for (const s of Fl.hands(c.alg.split(' '))) { if (s.hand === 'X') { w = null; continue; } if (s.hand !== 'R' || s.how !== '手腕') continue;
+      if (w && !s.swap) assert.ok(w.includes(s.w), c.id); const d = s.t[1] === '2' ? [2, -2] : s.t[1] ? [-1] : [1]; w = d.map(e => s.w + e).filter(z => Math.abs(z) <= 2); assert.ok(w.length); } }
+});
+test('手順：接起來的公式做完會還原，準備步驟也對', () => {
+  const by = s => A.find(x => x.id === s).groups.flatMap(g => g.cases), l = [by('f2l'), by('oll'), by('pll')];
+  for (let i = 0; i < 300; i++) for (const [ls, y] of [[[l[0], l[0]], 1], [[l[0], l[1]], 0], [[l[1], l[2]], 0], [l, 0]]) {
+    const x = Fl.pickLink(ls, y); assert.ok(T.done(T.runAll(T.runAll(C.solved, x.setup), x.tokens)));
+    assert.equal(x.tokens.length, x.steps.length); assert.equal(T.join(x.tokens).length, x.tokens.length); for (let k = 1; k < ls.length; k++) assert.ok(Fl.seam(x, k)); }
+});
+test('手順：基本手順重複後回到還原', () => {
+  assert.equal(Fl.loop("R U R' U'").times, 6);
+  for (const a of ["R' F R F'", "L' U' L U", "R U R' U' R' F R F'", "R U R' U R U2 R'", "M' U2 M U2"]) assert.ok(Fl.loop(a).tokens.length <= 48, a + Fl.loop(a).times);
+});

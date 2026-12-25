@@ -33,19 +33,19 @@ function cubeView(cv,C,HEX){
 // 播放一串代號。load 之後用 go、next、back、play 控制；onChange 在每次換步時呼叫
 function player(view,C,onChange){
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches,LOOK={L:[-.55,.5],B:[.6,.85],D:[.55,.2],l:[-.55,.5],b:[.6,.85],d:[.55,.2]};
-  const me={t:[],s:[],k:0,on:false,load,go,next,back,again,play,stop};let run=0,mark=()=>[],timer=0;
+  const me={t:[],s:[],k:0,on:false,load,go,next,back,again,play,stop,steady:false};let run=0,mark=()=>[],timer=0;
   const stopAll=()=>{run++;clearTimeout(timer)};
   function rest(){view.turn=null;view.cells=me.s[me.k];view.marks=mark(me.k,me.s[me.k]);view.draw()}
   function load(cells,tokens,k=0,marks){stopAll();me.on=false;mark=marks||(()=>[]);me.t=tokens;me.s=[cells];tokens.forEach(t=>me.s.push(C.token(t).q.map(i=>me.s.at(-1)[i])));me.k=Math.min(k,tokens.length);view.look={y:.55,p:.5};rest();onChange(me)}
   // 把第 i 步從 a 轉到 b（0 到 1），結束後停在第 to 步
-  function move(i,a,b,to,then){
-    stopAll();const id=run,{f,ls,n}=C.token(me.t[i]),full=n===3?Math.PI/2:-n*Math.PI/2,ms=still?0:n===2?620:430,t0=performance.now(),L=LOOK[me.t[i][0]]||[.55,.5],from={...view.look};
+  function move(i,a,b,to,then,dur){
+    stopAll();const id=run,{f,ls,n}=C.token(me.t[i]),full=n===3?Math.PI/2:-n*Math.PI/2,ms=still?0:dur||(n===2?620:430),t0=performance.now(),L=!me.steady&&LOOK[me.t[i][0]]||[.55,.5],from={...view.look};
     me.k=to;onChange(me);view.cells=me.s[i];view.marks=mark(i,me.s[i]);
     const tick=now=>{if(id!==run)return;const u=ms?Math.min(1,Math.max(0,(now-t0)/ms)):1,e=u*u*(3-2*u);view.look={y:from.y+(L[0]-from.y)*e,p:from.p+(L[1]-from.p)*e};
       if(u===1){rest();then?.();return}view.turn={f,ls,a:full*(a+(b-a)*e)};view.draw();requestAnimationFrame(tick)};
     requestAnimationFrame(tick)}
   function go(k){stop();me.k=k;rest();onChange(me)}
-  function next(then){if(me.k<me.t.length)move(me.k,0,1,me.k+1,then)}
+  function next(then,ms){if(me.k<me.t.length)move(me.k,0,1,me.k+1,then,ms)}
   function back(){me.on=false;if(me.k)move(me.k-1,1,0,me.k-1)}
   function again(){me.on=false;if(me.k)move(me.k-1,0,1,me.k)}
   function play(gap=260){if(me.on){stop();onChange(me);return}if(me.k===me.t.length)me.k=0;me.on=true;const loop=()=>{if(!me.on)return;if(me.k===me.t.length){me.on=false;onChange(me);return}next(()=>timer=setTimeout(loop,gap))};loop()}
