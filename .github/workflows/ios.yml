@@ -31,8 +31,13 @@ jobs:
           xcrun simctl list devices | grep "$id"
           xcrun simctl boot "$id"
           xcrun simctl bootstatus "$id"
-          xcodebuild test -project Rubik.xcodeproj -scheme Rubik -destination "id=$id" \
-            -derivedDataPath build -resultBundlePath result.xcresult -quiet
+          opts=(-project Rubik.xcodeproj -scheme Rubik -destination "id=$id" -derivedDataPath build -quiet)
+          xcodebuild build-for-testing "${opts[@]}"
+          # 先開一次 App，讓慢的模擬器把系統服務都載入，否則測試程式會在啟動時逾時
+          xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/Rubik.app
+          xcrun simctl launch "$id" io.github.jasonchuang.rubikcs
+          sleep 60
+          xcodebuild test-without-building "${opts[@]}" -resultBundlePath result.xcresult
       - name: 測試結果與畫面
         if: always()
         run: |
