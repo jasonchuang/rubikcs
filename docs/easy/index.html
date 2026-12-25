@@ -46,24 +46,32 @@ h1{font-size:clamp(40px,12vw,58px);line-height:1.05;font-weight:400;color:#fff;-
 /* 拍照 */
 #cam{position:relative;align-self:center;width:min(100%,56vh);aspect-ratio:1;border:6px solid var(--ink);border-radius:30px;overflow:hidden;background:var(--ink)}
 #cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam{flex:none}#cam.sm{width:min(100%,36vh)}#cam.sm #nocam{font-size:17px;gap:3px;padding:10px}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 #flash.go{animation:fl .45s}
 @keyframes fl{0%{opacity:.95}100%{opacity:0}}
-#howto{position:absolute;inset:0;background:#3fb8fff2;display:flex}
+#howto{position:absolute;inset:0;background:var(--sky);display:flex}
 #howto canvas{position:static;flex:1;height:100%}
 #dots{display:flex;justify-content:center;gap:9px;list-style:none;padding:0}
 #dots li{width:44px;height:44px;border-radius:11px;background:#ffffff80;border:3px solid var(--ink);display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px}
 #dots li.on{background:var(--ink)}
 #dots li.now{background:var(--sun)}
 #dots i{border-radius:3px}
+#dots b{grid-area:1/1/4/4;display:grid;place-items:center;font-size:21px;font-weight:400}
+#nocam{position:absolute;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;text-align:center;font-size:19px}
+#nocam svg{width:34%}
+#nocam strong{font-size:27px;font-weight:400}
+#paint{position:absolute;inset:0;background:var(--ink);padding:5%;display:grid;grid-template-columns:repeat(3,1fr);gap:3%}
+#paint button{border-radius:18%;background:#55609c}
+.pal{display:flex;justify-content:center;gap:8px}
+.pal button{width:50px;height:50px;border:4px solid var(--ink);border-radius:15px}
+.pal [aria-pressed=true]{transform:translateY(-5px) scale(1.12);box-shadow:0 0 0 4px #fff}
 /* 修顏色 */
 #net{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start;justify-items:center}
 #net>div{width:min(100%,16.5vh);background:var(--ink);border-radius:16px;padding:7px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 #net button{aspect-ratio:1;border-radius:9px;font-size:24px;line-height:1;color:var(--ink)}
 #net .ask{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--red)}
 #net .sel{box-shadow:0 0 0 5px var(--sun)}
-#pal{display:flex;justify-content:center;gap:8px}
-#pal button{width:50px;height:50px;border:4px solid var(--ink);border-radius:15px}
 /* 教轉 */
 #cube{flex:1;min-height:0;width:100%}
 #trail{display:flex;gap:4px;align-items:center;list-style:none;padding:0 2px}
@@ -110,16 +118,18 @@ h1{font-size:clamp(40px,12vw,58px);line-height:1.05;font-weight:400;color:#fff;-
   </section>
 
   <section id="scan" hidden>
-    <div id="cam"><video id="vid" playsinline muted></video><canvas id="marks" width="480" height="480"></canvas><div id="howto" hidden><canvas id="roll"></canvas></div><div id="flash"></div></div>
+    <div id="cam"><video id="vid" playsinline muted></video><canvas id="marks" width="480" height="480"></canvas><div id="nocam" hidden><svg viewBox="0 0 100 84" fill="none" stroke="#1b2350" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path fill="#ffd61f" d="M8 22h20l8-12h28l8 12h20v52H8z"/><circle cx="50" cy="47" r="16" fill="#fff"/><path d="M44 44v2M56 44v2M44 55q6-5 12 0" stroke-width="4"/></svg><strong>鏡頭打不開</strong><span id="why"></span></div><div id="paint" hidden></div><div id="howto" hidden><canvas id="roll"></canvas></div><div id="flash"></div></div>
     <ol id="dots" aria-label="拍好的面"></ol>
+    <div id="ink" class="pal" hidden></div>
+    <div class="mid" id="other" hidden style="margin-top:auto"><button id="album" class="small">選照片</button><button id="byHand" class="small">自己點顏色</button><button id="retry" class="small">再試鏡頭</button></div>
     <div class="row" id="shotRow" style="margin-top:auto"><button id="redo" class="big soft">重拍上一面</button><button id="shot" class="big">拍這面</button></div>
     <div class="row" id="picRow" hidden style="margin-top:auto"><button id="picNo" class="big soft">再拍一次</button><button id="picOk" class="big">對，用這張</button></div>
-    <input id="file" type="file" accept="image/*" capture="environment" hidden>
+    <input id="file" type="file" accept="image/*" capture="environment" hidden><input id="pick" type="file" accept="image/*" hidden>
   </section>
 
   <section id="fix" hidden>
     <div id="net"></div>
-    <div id="pal"></div>
+    <div id="pal" class="pal"></div>
     <div class="row"><button id="all" class="big soft">全部重拍</button><button id="fixOk" class="big">改好了</button></div>
   </section>
 
@@ -175,12 +185,12 @@ const solve=s=>new Promise(ok=>{if(wk){job={s,ok};wk.postMessage(s)}else here({s
 const SEE=300,see=document.createElement('canvas');see.width=see.height=SEE;const sx=see.getContext('2d',{willReadFrequently:true});
 const LOW=90,low=document.createElement('canvas');low.width=low.height=LOW;const lx=low.getContext('2d',{willReadFrequently:true});
 const mx=$('marks').getContext('2d'),MW=480,GUIDE={x:.5,y:.5,size:.66};
-let shots=[],live=null,pic=null,byPic=false,seenNow=null,rolling=0,scanId=0;
+let shots=[],live=null,pic=null,byPic=false,hand=null,brush=0,slow=0,seenNow=null,rolling=0,scanId=0;
 // 每一面拍完後要怎麼翻：n 轉軸、a 角度
 const L=[[0,1,0],-Math.PI/2],ROLL=[null,[...L,'整顆往左轉一下'],[...L,'再往左轉一下'],[...L,'再往左轉一下'],[[1,0,0],Math.PI/2,'把上面翻過來'],[[1,0,0],Math.PI,'同方向，翻兩下']];
-const ASK=()=>shots.length?[ROLL[shots.length][2],byPic?`拍第 ${shots.length+1} 面`:'對準鏡頭，會自動拍']:['隨便選一面，拿給鏡頭看',byPic?'把那一面拍清楚':'拿近一點，會自動拍'];
+const ASK=()=>shots.length?[ROLL[shots.length][2],hand?'照著方塊，把九格都點上顏色':byPic?`再拍第 ${shots.length+1} 面`:'對準鏡頭，會自動拍']:hand?['隨便選一面，照著點顏色','先選下面的顏色，再點格子']:byPic?['隨便選一面，拍一張','方塊要拍得又大又正']:['隨便選一面，拿給鏡頭看','拿近一點，會自動拍'];
 function drawDots(){
-  $('dots').innerHTML=[0,1,2,3,4,5].map(i=>`<li class="${shots[i]?'on':i===shots.length?'now':''}">${shots[i]?shots[i].map(c=>`<i style="background:${HEX[Eye.nearest(c,REF).c]}"></i>`).join(''):''}</li>`).join('');
+  $('dots').innerHTML=[0,1,2,3,4,5].map(i=>`<li class="${shots[i]?'on':i===shots.length?'now':''}">${shots[i]?shots[i].map(c=>`<i style="background:${HEX[Eye.nearest(c,REF).c]}"></i>`).join(''):`<b>${i+1}</b>`}</li>`).join('');
   $('redo').hidden=!shots.length}
 const REF=Eye.refs(Array(54).fill(null));
 // 從畫面中央的正方形裡找方格、量九格顏色。src 是影片或照片
@@ -210,48 +220,69 @@ async function take(rgb){
   shots.push(rgb);pic=null;seenNow=null;$('flash').classList.remove('go');void $('flash').offsetWidth;$('flash').classList.add('go');navigator.vibrate?.(40);drawDots();
   mx.clearRect(0,0,MW,MW);if(live)Object.assign(live,{same:0,key:'',old:0,rest:Infinity});
   if(shots.length===6){finish();return}
-  await showRoll();if(live)live.rest=Date.now()+350}
+  if(hand)newFace();await showRoll();if(live)live.rest=Date.now()+350}
 const roll=cube3($('roll'),C,HEX);roll.look={y:.35,p:.42};
 async function showRoll(){
-  const id=++rolling,k=shots.length;say(...ASK());$('picRow').hidden=true;$('shotRow').hidden=false;$('howto').hidden=false;
+  const id=++rolling,k=shots.length;say(...ASK());$('picRow').hidden=true;$('shotRow').hidden=false;$('howto').hidden=false;ways();
   const cells=Array(54).fill(-1);shots[k-1].forEach((c,i)=>cells[18+i]=Eye.nearest(c,REF).c);roll.cells=cells;const [n,a]=ROLL[k],ms=still?0:k===5?1500:950;
   roll.turn={n,a:0};roll.draw();await wait(500);const t0=performance.now();
   while(id===rolling){const u=ms?Math.min(1,(performance.now()-t0)/ms):1;roll.turn.a=a*u*u*(3-2*u);roll.draw();if(u===1)break;await new Promise(requestAnimationFrame)}
-  await wait(550);if(id===rolling&&!byPic)$('howto').hidden=true}
+  await wait(550);if(id===rolling&&(hand||!byPic))$('howto').hidden=true}
 function stopCam(){if(live){clearInterval(live.timer);live.stream.getTracks().forEach(t=>t.stop());live=null}$('vid').srcObject=null}
+// 三種方法：鏡頭自動拍、一張張拍照或選照片（byPic）、自己點顏色（hand）
+function ways(){
+  $('nocam').hidden=!byPic||!!hand||!!pic;$('paint').hidden=$('ink').hidden=!hand;$('other').hidden=!byPic&&!hand;$('byHand').hidden=!!hand;$('cam').classList.toggle('sm',!$('other').hidden);$('shotRow').style.marginTop=$('other').hidden?'auto':0;
+  $('shot').textContent=hand?'這面好了':byPic?'拍照':'拍這面';$('shot').disabled=!!hand&&hand.includes(-1);$('redo').textContent=hand?'重點上一面':'重拍上一面'}
+const WHY={NotAllowedError:'可能沒有按「允許」，或是這個 app 不能開鏡頭。',NotFoundError:'這台裝置好像沒有鏡頭。',slow:'如果有跳出詢問，請按「允許」。',NotReadableError:'鏡頭可能正在被別的 app 使用。'};
+function noCam(e){
+  stopCam();byPic=true;$('why').textContent=(WHY[e?.name]||'這裡不能直接開鏡頭。')+'沒關係，還有別的方法！';ways();
+  say('鏡頭打不開','可以按「拍照」、「選照片」，或「自己點顏色」')}
 async function openCam(){
-  const id=++scanId;
+  const id=++scanId;byPic=false;hand=null;ways();
+  // 一直沒有回應（例如允許的視窗沒跳出來）也要給別的方法
+  clearTimeout(slow);slow=setTimeout(()=>{if(id===scanId&&page==='scan'&&!live)noCam({name:'slow'})},12000);
   try{
     if(!navigator.mediaDevices?.getUserMedia)throw 0;
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:960}},audio:false});
-    if(id!==scanId||page!=='scan'){stream.getTracks().forEach(t=>t.stop());return}
+    if(id!==scanId||page!=='scan'||hand||pic){stream.getTracks().forEach(t=>t.stop());return}
     stopCam();const v=$('vid');v.srcObject=stream;live={stream,same:0,key:'',old:0,rest:0,timer:0};await v.play();if(!live)return;live.timer=setInterval(tick,150);
-    byPic=false;$('howto').hidden=true;$('shot').textContent='拍這面';say(...ASK());
-  }catch{if(id!==scanId||page!=='scan')return;stopCam();byPic=true;$('shot').textContent='打開相機';say(shots.length?ASK()[0]:'按「打開相機」，隨便拍一面','方塊要拍得又大又正');if(shots.length)showRoll();else mark({found:false,box:GUIDE})}}
-function begin(){shots=[];pic=null;rolling++;$('howto').hidden=$('picRow').hidden=true;$('shotRow').hidden=false;mx.clearRect(0,0,MW,MW);show('scan');drawDots();$('t1').textContent='';say('打開鏡頭囉','要按「允許」喔');openCam()}
+    clearTimeout(slow);byPic=false;$('howto').hidden=true;ways();say(...ASK());
+  }catch(e){if(id!==scanId||page!=='scan')return;clearTimeout(slow);rolling++;$('howto').hidden=true;noCam(e)}}
+function begin(){shots=[];hand=null;byPic=false;pic=null;rolling++;$('howto').hidden=$('picRow').hidden=true;$('shotRow').hidden=false;mx.clearRect(0,0,MW,MW);show('scan');drawDots();$('t1').textContent='';say('打開鏡頭囉','要按「允許」喔');openCam()}
 $('go').onclick=begin;$('all').onclick=begin;
 $('shot').onclick=()=>{
-  if(byPic){$('file').value='';$('file').click();return}
+  if(hand){const rgb=hand.map(c=>Eye.BASE[c]);if(shots.some(s=>K.same(s,rgb)))say(ASK()[0],'這一面點過囉');else take(rgb);return}
+  if(byPic){scanId++;last=$('file');last.value='';last.click();return}
   const v=$('vid');if(!live||!v.videoWidth||live.rest===Infinity)return;const r=peek(v,v.videoWidth,v.videoHeight);
   if(r.dark){say(...DARK);return}
   if(shots.some(s=>K.same(s,r.rgb))){say(ASK()[0],'這一面拍過囉');return}take(r.rgb)};
-$('redo').onclick=()=>{if(shots.length===6||!shots.length)return;shots.pop();rolling++;$('howto').hidden=true;drawDots();if(live)Object.assign(live,{rest:Date.now()+900,same:0});say('好，重拍這一面',shots.length?'拿回剛剛那一面':'哪一面都可以')};
+// 自己點顏色：一次一面，翻的順序和拍照相同
+function drawPaint(){
+  $('paint').innerHTML=hand.map((c,i)=>`<button data-i="${i}" aria-label="第 ${i+1} 格，${c<0?'還沒點':CN[c]+'色'}"${c<0?'':` style="background:${HEX[c]}"`}></button>`).join('');
+  $('ink').innerHTML=HEX.map((h,c)=>`<button data-c="${c}" style="background:${h}" aria-label="${CN[c]}色" aria-pressed="${c===brush}"></button>`).join('');ways()}
+function newFace(){hand=Array(9).fill(-1);drawPaint()}
+$('byHand').onclick=()=>{scanId++;stopCam();rolling++;pic=null;$('howto').hidden=$('picRow').hidden=true;$('shotRow').hidden=false;newFace();say(...ASK())};
+$('paint').onclick=e=>{const b=e.target.closest('button');if(b){hand[+b.dataset.i]=brush;drawPaint();$('paint').children[+b.dataset.i].focus({preventScroll:true})}};
+$('ink').onclick=e=>{const b=e.target.closest('button');if(b){brush=+b.dataset.c;drawPaint()}};
+$('retry').onclick=()=>{rolling++;pic=null;$('howto').hidden=$('picRow').hidden=true;$('shotRow').hidden=false;mx.clearRect(0,0,MW,MW);$('t1').textContent='';say('打開鏡頭囉','要按「允許」喔');openCam()};
+let last=$('file');$('album').onclick=()=>{scanId++;hand=null;byPic=true;ways();last=$('pick');last.value='';last.click()};
+$('redo').onclick=()=>{if(shots.length===6||!shots.length)return;shots.pop();rolling++;$('howto').hidden=true;pic=null;if(hand)newFace();else ways();drawDots();if(live)Object.assign(live,{rest:Date.now()+900,same:0});say(hand?'好，重點這一面':'好，重拍這一面',shots.length?'拿回剛剛那一面':'哪一面都可以')};
 // 鏡頭不能用時，改用手機的相機一張一張拍
-$('file').onchange=async e=>{
+$('file').onchange=$('pick').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);
   try{const m=new Image();m.src=url;await m.decode();const w=m.naturalWidth,h=m.naturalHeight,r=peek(m,w,h),q=Math.min(w,h);rolling++;$('howto').hidden=true;
     mark(r);mx.globalCompositeOperation='destination-over';mx.drawImage(m,(w-q)/2,(h-q)/2,q,q,0,0,MW,MW);mx.globalCompositeOperation='source-over';
-    pic=r;const ok=r.found&&!r.dark;$('shotRow').hidden=ok;$('picRow').hidden=!ok;
+    pic=r;const ok=r.found&&!r.dark;$('shotRow').hidden=ok;$('picRow').hidden=!ok;$('nocam').hidden=true;$('other').hidden=ok;
     if(!ok){pic=null;if(r.found)say(...DARK);else say('找不到方塊','拍近一點、拍正一點，再試一次')}
     else if(shots.some(s=>K.same(s,r.rgb)))say('這面好像拍過了','要換下一面喔');
     else say('圓點的顏色對嗎？','');
   }catch{say('這張打不開','再拍一次看看')}
   URL.revokeObjectURL(url)};
-$('picNo').onclick=()=>{$('file').value='';$('file').click()};$('picOk').onclick=()=>{if(pic)take(pic.rgb)};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){voice?.cancel();if(live){stopCam();scanId++}}else{awake();if(page==='scan'&&!byPic&&shots.length<6)openCam()}});
+$('picNo').onclick=()=>{last.value='';last.click()};$('picOk').onclick=()=>{if(pic)take(pic.rgb)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){voice?.cancel();if(live){stopCam();scanId++}}else{awake();if(page==='scan'&&!byPic&&!hand&&shots.length<6)openCam()}});
 
 async function finish(){
-  rolling++;stopCam();scanId++;$('howto').hidden=true;$('shotRow').hidden=$('picRow').hidden=true;say('六面都拍好了！','我想一下喔');await wait(60);
+  rolling++;stopCam();scanId++;$('howto').hidden=true;$('shotRow').hidden=$('picRow').hidden=$('other').hidden=$('ink').hidden=true;say('六面都好了！','我想一下喔');await wait(60);
   const g=K.join(shots);if(g.ok)plan(g.st);else openFix(g)}
 
 // ---- 有顏色對不上：請孩子點一點改掉 ----
