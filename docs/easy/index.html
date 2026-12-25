@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>方塊小幫手</title>
+<meta name="claude:search" content="給小學生用的魔術方塊小幫手。用手機把方塊六面拍一拍，畫面上的方塊角色就用箭頭、動畫和語音，一步一步帶你轉到完成。藍天綠地的可愛卡通風格。也可以說是三階魔術方塊解題器、Rubik's Cube solver。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3fb8ff">
+<style>
+@font-face{font-family:Huninn;src:url(huninn.woff2) format('woff2');font-display:swap}
+:root{color-scheme:light;--ink:#1b2350;--sky:#3fb8ff;--sun:#ffd61f;--red:#f0354b;--grass:#5fd068}
+*{box-sizing:border-box;min-width:0;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--sky);color:var(--ink);font:20px/1.4 Huninn,ui-rounded,"PingFang TC","Noto Sans TC",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+main{height:100%;max-width:560px;margin:auto;display:flex;flex-direction:column;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+section{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.big{flex:1;min-height:72px;border:5px solid var(--ink);border-radius:26px;background:var(--sun);box-shadow:0 7px 0 var(--ink);font-size:30px;line-height:1.1;padding:10px 16px}
+.big:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ink)}
+.big.soft{background:#fff;font-size:22px;flex:0 1 34%}
+.big:disabled{background:#cfe9fb;color:#5b6796}
+.small{min-height:44px;padding:6px 16px;border-radius:22px;background:#ffffffd9;font-size:18px}
+.row{display:flex;gap:12px;padding-bottom:7px}
+.mid{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+/* 說話的方塊 */
+#talk{display:flex;align-items:center;gap:14px}
+#talk svg{width:78px;flex:none;overflow:visible}
+#say{flex:1;min-height:82px;display:flex;flex-direction:column;justify-content:center;position:relative;background:#fff;border:4px solid var(--ink);border-radius:22px;padding:8px 14px;font-size:24px;line-height:1.25;text-align:left}
+#say::before{content:"";position:absolute;left:-13px;top:50%;margin-top:-10px;width:18px;height:18px;background:#fff;border:solid var(--ink);border-width:0 0 4px 4px;transform:rotate(45deg)}
+#t1{word-break:keep-all;overflow-wrap:anywhere}
+#say small{font-size:17px;color:#46507e}
+#snd{flex:none;width:48px;height:48px;border-radius:50%;background:#ffffffd9;padding:11px}
+#snd svg{width:100%;display:block}
+/* 首頁 */
+#home{justify-content:space-between;text-align:center}
+h1{font-size:clamp(40px,12vw,58px);line-height:1.05;font-weight:400;color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;margin-top:8px}
+#hero{flex:1;min-height:0;width:100%;overflow:visible}
+#home p{font-size:22px}
+.hop{animation:hop 1.6s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes hop{0%,100%{transform:scale(1.03,.97)}50%{transform:translateY(-10px) scale(.98,1.03)}}
+.eye{animation:blink 4.2s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
+/* 拍照 */
+#cam{position:relative;align-self:center;width:min(100%,56vh);aspect-ratio:1;border:6px solid var(--ink);border-radius:30px;overflow:hidden;background:var(--ink)}
+#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.go{animation:fl .45s}
+@keyframes fl{0%{opacity:.95}100%{opacity:0}}
+#howto{position:absolute;inset:0;background:#3fb8fff2;display:flex}
+#howto canvas{position:static;flex:1;height:100%}
+#dots{display:flex;justify-content:center;gap:9px;list-style:none;padding:0}
+#dots li{width:44px;height:44px;border-radius:11px;background:#ffffff80;border:3px solid var(--ink);display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px}
+#dots li.on{background:var(--ink)}
+#dots li.now{background:var(--sun)}
+#dots i{border-radius:3px}
+/* 修顏色 */
+#net{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start;justify-items:center}
+#net>div{width:min(100%,16.5vh);background:var(--ink);border-radius:16px;padding:7px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#net button{aspect-ratio:1;border-radius:9px;font-size:24px;line-height:1;color:var(--ink)}
+#net .ask{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--red)}
+#net .sel{box-shadow:0 0 0 5px var(--sun)}
+#pal{display:flex;justify-content:center;gap:8px}
+#pal button{width:50px;height:50px;border:4px solid var(--ink);border-radius:15px}
+/* 教轉 */
+#cube{flex:1;min-height:0;width:100%}
+#trail{display:flex;gap:4px;align-items:center;list-style:none;padding:0 2px}
+#trail li{flex:1;height:14px;border-radius:7px;background:#ffffff80;border:2.500px solid var(--ink)}
+#trail li.on{background:var(--sun)}
+#trail li.now{background:#fff;transform:scaleY(1.5)}
+#party{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#party i{position:absolute;top:-30px;width:16px;height:16px;border-radius:4px;animation:fall 3s ease-in both}
+@keyframes fall{to{transform:translateY(110vh) rotate(var(--r))}}
+@media(max-height:620px){#say{min-height:66px;font-size:20px}.big{min-height:58px;font-size:25px}#talk svg{width:60px}#talk #snd svg{width:100%}}
+@media(prefers-reduced-motion:reduce){.hop,.eye,#flash.go{animation:none}}
+</style>
+</head>
+<body>
+<svg id="sky" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <g fill="#fff"><path opacity=".9" d="M28 150a24 24 0 0 1 8-46 34 34 0 0 1 64-8 28 28 0 0 1 14 54z"/><path opacity=".7" d="M292 238a19 19 0 0 1 6-37 28 28 0 0 1 52-6 23 23 0 0 1 12 43z"/></g>
+  <path fill="#93dfa0" d="M0 640c70-60 150-66 230-26s120 20 170-14v200H0z"/>
+  <path fill="#5fd068" d="M0 706c90-46 200-40 400-6v100H0z"/>
+  <g fill="#fff"><circle cx="42" cy="742" r="6"/><circle cx="356" cy="752" r="6"/><circle cx="318" cy="722" r="4"/></g><g fill="#ffd61f"><circle cx="42" cy="742" r="2.500"/><circle cx="356" cy="752" r="2.500"/></g>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="bud" viewBox="0 0 200 214" overflow="visible">
+    <path d="M70 178v24M130 178v24M22 118q-22 4-20 28M178 112q26-6 20-34" fill="none" stroke="#1b2350" stroke-width="11" stroke-linecap="round"/>
+    <path d="M56 206h22M122 206h22" stroke="#f0354b" stroke-width="15" stroke-linecap="round"/>
+    <rect x="16" y="14" width="168" height="168" rx="36" fill="#1b2350"/>
+    <g id="budc"></g>
+    <g class="eye"><ellipse cx="68" cy="84" rx="23" ry="26" fill="#fff" stroke="#1b2350" stroke-width="5"/><ellipse cx="132" cy="84" rx="23" ry="26" fill="#fff" stroke="#1b2350" stroke-width="5"/><circle cx="73" cy="88" r="13" fill="#1b2350"/><circle cx="127" cy="88" r="13" fill="#1b2350"/><circle cx="78" cy="82" r="5" fill="#fff"/><circle cx="132" cy="82" r="5" fill="#fff"/></g>
+    <path d="M78 124q22 30 44 0z" fill="#f0354b" stroke="#1b2350" stroke-width="6" stroke-linejoin="round"/>
+    <g fill="#ff9db0"><circle cx="38" cy="120" r="9"/><circle cx="162" cy="120" r="9"/></g>
+  </symbol></defs></svg>
+<main>
+  <header id="talk" hidden>
+    <svg viewBox="0 0 200 214" aria-hidden="true"><use href="#bud"/></svg>
+    <button id="say" aria-live="polite" aria-label="再唸一次"><span id="t1"></span><small id="t2"></small></button>
+    <button id="snd" aria-label="聲音"><svg viewBox="0 0 24 24" fill="none" stroke="#1b2350" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path fill="#1b2350" d="M3 9.500v5h4l5 4v-13l-5 4z"/><path id="on" d="M16 9a4 4 0 0 1 0 6M18.500 6a8 8 0 0 1 0 12"/><path id="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  </header>
+
+  <section id="home">
+    <h1>方塊小幫手</h1>
+    <svg id="hero" viewBox="-18 -6 236 230" aria-hidden="true"><ellipse cx="100" cy="212" rx="78" ry="9" fill="#1b235033"/><g class="hop"><use href="#bud"/></g></svg>
+    <p>拍一拍，跟著轉，就完成！</p>
+    <div class="row"><button id="go" class="big">開始拍</button></div>
+    <div class="mid"><button id="cont" class="small"></button></div>
+  </section>
+
+  <section id="scan" hidden>
+    <div id="cam"><video id="vid" playsinline muted></video><canvas id="marks" width="480" height="480"></canvas><div id="howto" hidden><canvas id="roll"></canvas></div><div id="flash"></div></div>
+    <ol id="dots" aria-label="拍好的面"></ol>
+    <div class="row" id="shotRow" style="margin-top:auto"><button id="redo" class="big soft">重拍上一面</button><button id="shot" class="big">拍這面</button></div>
+    <div class="row" id="picRow" hidden style="margin-top:auto"><button id="picNo" class="big soft">再拍一次</button><button id="picOk" class="big">對，用這張</button></div>
+    <input id="file" type="file" accept="image/*" capture="environment" hidden>
+  </section>
+
+  <section id="fix" hidden>
+    <div id="net"></div>
+    <div id="pal"></div>
+    <div class="row"><button id="all" class="big soft">全部重拍</button><button id="fixOk" class="big">改好了</button></div>
+  </section>
+
+  <section id="teach" hidden>
+    <ol id="trail" aria-hidden="true"></ol>
+    <canvas id="cube" role="img" aria-label="方塊示範"></canvas>
+    <div class="mid"><button id="lost" class="small">轉錯了，重拍</button></div>
+    <div class="row"><button id="back" class="big soft">上一步</button><button id="next" class="big">轉好了</button></div>
+  </section>
+</main>
+<div id="party" aria-hidden="true"></div>
+<script src="core.js"></script>
+<script src="kid.js"></script>
+<script src="cube3.js"></script>
+<script>
+{
+const C=cubeCore(),Eye=eyeCore(C),K=kidCore(C,Eye),$=i=>document.getElementById(i);
+const HEX=['#ffffff','#f0354b','#17b75e','#ffd61f','#ff8a1c','#2a6cf6'],CN=['白','紅','綠','黃','橘','藍'];
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,wait=ms=>new Promise(r=>setTimeout(r,ms));
+$('budc').innerHTML=[1,3,2,5,0,4,3,2,1].map((c,i)=>`<rect x="${28+i%3*49.5}" y="${26+(i/3|0)*49.5}" width="45" height="45" rx="12" fill="${HEX[c]}"/>`).join('');
+
+// ---- 記住進度：S.from 是拍到的方塊（依 S.u、S.f 的拿法），S.k 是做到第幾步 ----
+const KEY='cube-easy-v1';let S={snd:true};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object'){S.snd=d.snd!==false;
+  if(Array.isArray(d.from)&&d.from.length===54&&d.from.every(v=>v>=0&&v<6)&&Array.isArray(d.moves)&&d.moves.every(m=>Number.isInteger(m)&&m>=0&&m<18)&&d.k>=0&&d.k<d.moves.length)Object.assign(S,{from:d.from,moves:d.moves,k:d.k,u:d.u,f:d.f})}}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+
+// ---- 說話 ----
+const voice=window.speechSynthesis;
+function speak(t){
+  if(!voice||!S.snd||document.hidden)return;const v=voice.getVoices();if(v.length&&!v.some(x=>/^(zh|cmn)/i.test(x.lang)))return;
+  if(voice.speaking||voice.pending)voice.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.9;u.pitch=1.2;
+  u.voice=v.find(x=>/^zh[-_](TW|Hant)/i.test(x.lang))||v.find(x=>/^(zh|cmn)/i.test(x.lang))||null;voice.speak(u)}
+function say(a,b='',loud=true){if($('t1').textContent===a&&$('t2').textContent===b)return;$('t1').innerHTML=a.replace(/，(?=.)/g,'，<wbr>');$('t2').textContent=b;if(loud)speak(a+'。'+b)}
+$('say').onclick=()=>speak($('t1').textContent+'。'+$('t2').textContent);
+const drawSnd=()=>{$('on').style.display=S.snd?'':'none';$('off').style.display=S.snd?'none':'';$('snd').setAttribute('aria-pressed',S.snd)};
+$('snd').onclick=()=>{S.snd=!S.snd;if(!S.snd)voice?.cancel();drawSnd();keep();if(S.snd)$('say').click()};drawSnd();
+
+let page='home',lock=null;
+async function awake(){try{if(page!=='home'&&!document.hidden)lock=await navigator.wakeLock?.request('screen')}catch{}}
+function show(p){
+  page=p;for(const s of['home','scan','fix','teach'])$(s).hidden=s!==p;$('talk').hidden=p==='home';$('party').innerHTML='';
+  if(p==='home'){voice?.cancel();lock?.release?.().catch(()=>{});lock=null;$('cont').hidden=!S.from;if(S.from)$('cont').textContent=`接著上次，第 ${S.k+1} 步`}else awake()}
+
+// ---- 解題（放到背景算，畫面才不會卡住；不行就在這裡算）----
+let wk=null,job=null;
+const here=j=>setTimeout(()=>j.ok(C.solve(j.s)),30);
+try{wk=new Worker(URL.createObjectURL(new Blob([`const C=(${cubeCore})();C.init();onmessage=e=>postMessage(C.solve(e.data))`],{type:'text/javascript'})));
+  wk.onmessage=e=>{const j=job;job=null;j?.ok(e.data)};wk.onerror=()=>{wk=null;const j=job;job=null;if(j)here(j)}}catch{wk=null}
+const solve=s=>new Promise(ok=>{if(wk){job={s,ok};wk.postMessage(s)}else here({s,ok})});
+
+// ---- 拍六面 ----
+const SEE=300,see=document.createElement('canvas');see.width=see.height=SEE;const sx=see.getContext('2d',{willReadFrequently:true});
+const LOW=90,low=document.createElement('canvas');low.width=low.height=LOW;const lx=low.getContext('2d',{willReadFrequently:true});
+const mx=$('marks').getContext('2d'),MW=480,GUIDE={x:.5,y:.5,size:.66};
+let shots=[],live=null,pic=null,byPic=false,seenNow=null,rolling=0,scanId=0;
+// 每一面拍完後要怎麼翻：n 轉軸、a 角度
+const L=[[0,1,0],-Math.PI/2],ROLL=[null,[...L,'整顆往左轉一下'],[...L,'再往左轉一下'],[...L,'再往左轉一下'],[[1,0,0],Math.PI/2,'把上面翻過來'],[[1,0,0],Math.PI,'同方向，翻兩下']];
+const ASK=()=>shots.length?[ROLL[shots.length][2],byPic?`拍第 ${shots.length+1} 面`:'對準鏡頭，會自動拍']:['隨便選一面，拿給鏡頭看',byPic?'把那一面拍清楚':'拿近一點，會自動拍'];
+function drawDots(){
+  $('dots').innerHTML=[0,1,2,3,4,5].map(i=>`<li class="${shots[i]?'on':i===shots.length?'now':''}">${shots[i]?shots[i].map(c=>`<i style="background:${HEX[Eye.nearest(c,REF).c]}"></i>`).join(''):''}</li>`).join('');
+  $('redo').hidden=!shots.length}
+const REF=Eye.refs(Array(54).fill(null));
+// 從畫面中央的正方形裡找方格、量九格顏色。src 是影片或照片
+function peek(src,w,h){
+  const m=Math.min(w,h),ox=(w-m)/2,oy=(h-m)/2;lx.drawImage(src,ox,oy,m,m,0,0,LOW,LOW);
+  const b=Eye.locate(lx.getImageData(0,0,LOW,LOW).data,LOW,LOW),found=!!b&&b.size>LOW*.34,box=found?{x:b.x/LOW,y:b.y/LOW,size:b.size/LOW}:GUIDE;
+  sx.fillStyle='#000';sx.fillRect(0,0,SEE,SEE);sx.drawImage(src,ox+(box.x-box.size/2)*m,oy+(box.y-box.size/2)*m,box.size*m,box.size*m,0,0,SEE,SEE);
+  const d=sx.getImageData(0,0,SEE,SEE).data,rgb=[];let rough=0;
+  for(let i=0;i<9;i++){const ch=[[],[],[]];
+    for(let y=-24;y<=24;y+=3)for(let x=-24;x<=24;x+=3){const p=(((i/3|0)*100+50+y)*SEE+i%3*100+50+x)*4;ch.forEach((a,c)=>a.push(d[p+c]))}
+    ch.forEach(a=>{a.sort((p,q)=>p-q);if(i!==4)rough=Math.max(rough,a[a.length*.85|0]-a[a.length*.15|0])});rgb.push(ch.map(a=>a[a.length>>1]))}
+  return{found,box,rgb,rough,cls:rgb.map(c=>Eye.nearest(c,REF).c)}}
+function mark(r){
+  mx.clearRect(0,0,MW,MW);const {x,y,size}=r.box,u=size*MW/3,X=(x-size/2)*MW,Y=(y-size/2)*MW;
+  mx.lineWidth=7;mx.strokeStyle=r.found?'#ffd61f':'#ffffffcc';mx.setLineDash(r.found?[]:[20,14]);mx.beginPath();mx.roundRect?.(X-6,Y-6,size*MW+12,size*MW+12,26);mx.stroke();mx.setLineDash([]);
+  if(r.found)r.cls.forEach((c,i)=>{mx.beginPath();mx.arc(X+u*(i%3+.5),Y+u*((i/3|0)+.5),u*.2,0,7);mx.fillStyle=HEX[c];mx.fill();mx.lineWidth=5;mx.strokeStyle='#1b2350';mx.stroke()})}
+function tick(){
+  const v=$('vid');if(!live||document.hidden||!v.videoWidth||Date.now()<live.rest)return;
+  const r=seenNow=peek(v,v.videoWidth,v.videoHeight);mark(r);
+  const old=shots.some(s=>K.same(s,r.rgb)),key=r.cls.join(),good=r.found&&r.rough<44&&!old;
+  live.same=good&&key===live.key?live.same+1:0;live.key=key;
+  if(r.found&&old){if(++live.old>9)say(ASK()[0],'這一面拍過囉',live.old===10)}else{live.old=0;if(good)say('看到了，別動喔','',false);else say(...ASK(),false)}
+  if(live.same>=3)take(r.rgb)}
+// 拍到一面：閃一下，再示範怎麼翻到下一面
+async function take(rgb){
+  shots.push(rgb);pic=null;seenNow=null;$('flash').classList.remove('go');void $('flash').offsetWidth;$('flash').classList.add('go');navigator.vibrate?.(40);drawDots();
+  mx.clearRect(0,0,MW,MW);if(live)Object.assign(live,{same:0,key:'',old:0,rest:Infinity});
+  if(shots.length===6){finish();return}
+  await showRoll();if(live)live.rest=Date.now()+350}
+const roll=cube3($('roll'),C,HEX);roll.look={y:.35,p:.42};
+async function showRoll(){
+  const id=++rolling,k=shots.length;say(...ASK());$('picRow').hidden=true;$('shotRow').hidden=false;$('howto').hidden=false;
+  const cells=Array(54).fill(-1);shots[k-1].forEach((c,i)=>cells[18+i]=Eye.nearest(c,REF).c);roll.cells=cells;const [n,a]=ROLL[k],ms=still?0:k===5?1500:950;
+  roll.turn={n,a:0};roll.draw();await wait(500);const t0=performance.now();
+  while(id===rolling){const u=ms?Math.min(1,(performance.now()-t0)/ms):1;roll.turn.a=a*u*u*(3-2*u);roll.draw();if(u===1)break;await new Promise(requestAnimationFrame)}
+  await wait(550);if(id===rolling&&!byPic)$('howto').hidden=true}
+function stopCam(){if(live){clearInterval(live.timer);live.stream.getTracks().forEach(t=>t.stop());live=null}$('vid').srcObject=null}
+async function openCam(){
+  const id=++scanId;
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw 0;
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:960}},audio:false});
+    if(id!==scanId||page!=='scan'){stream.getTracks().forEach(t=>t.stop());return}
+    stopCam();const v=$('vid');v.srcObject=stream;live={stream,same:0,key:'',old:0,rest:0,timer:0};await v.play();if(!live)return;live.timer=setInterval(tick,150);
+    byPic=false;$('howto').hidden=true;$('shot').textContent='拍這面';say(...ASK());
+  }catch{if(id!==scanId||page!=='scan')return;stopCam();byPic=true;$('shot').textContent='打開相機';say(shots.length?ASK()[0]:'按「打開相機」，隨便拍一面','方塊要拍得又大又正');if(shots.length)showRoll();else mark({found:false,box:GUIDE})}}
+function begin(){shots=[];pic=null;rolling++;$('howto').hidden=$('picRow').hidden=true;$('shotRow').hidden=false;mx.clearRect(0,0,MW,MW);show('scan');drawDots();$('t1').textContent='';say('打開鏡頭囉','要按「允許」喔');openCam()}
+$('go').onclick=begin;$('all').onclick=begin;
+$('shot').onclick=()=>{
+  if(byPic){$('file').value='';$('file').click();return}
+  const v=$('vid');if(!live||!v.videoWidth||live.rest===Infinity)return;const r=peek(v,v.videoWidth,v.videoHeight);
+  if(shots.some(s=>K.same(s,r.rgb))){say(ASK()[0],'這一面拍過囉');return}take(r.rgb)};
+$('redo').onclick=()=>{if(shots.length===6||!shots.length)return;shots.pop();rolling++;$('howto').hidden=true;drawDots();if(live)Object.assign(live,{rest:Date.now()+900,same:0});say('好，重拍這一面',shots.length?'拿回剛剛那一面':'哪一面都可以')};
+// 鏡頭不能用時，改用手機的相機一張一張拍
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);
+  try{const m=new Image();m.src=url;await m.decode();const w=m.naturalWidth,h=m.naturalHeight,r=peek(m,w,h),q=Math.min(w,h);rolling++;$('howto').hidden=true;
+    mark(r);mx.globalCompositeOperation='destination-over';mx.drawImage(m,(w-q)/2,(h-q)/2,q,q,0,0,MW,MW);mx.globalCompositeOperation='source-over';
+    pic=r;$('shotRow').hidden=r.found;$('picRow').hidden=!r.found;
+    if(!r.found){pic=null;say('找不到方塊','拍近一點、拍正一點，再試一次')}
+    else if(shots.some(s=>K.same(s,r.rgb)))say('這面好像拍過了','要換下一面喔');
+    else say('圓點的顏色對嗎？','');
+  }catch{say('這張打不開','再拍一次看看')}
+  URL.revokeObjectURL(url)};
+$('picNo').onclick=()=>{$('file').value='';$('file').click()};$('picOk').onclick=()=>{if(pic)take(pic.rgb)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){voice?.cancel();if(live){stopCam();scanId++}}else{awake();if(page==='scan'&&!byPic&&shots.length<6)openCam()}});
+
+async function finish(){
+  rolling++;stopCam();scanId++;$('howto').hidden=true;$('shotRow').hidden=$('picRow').hidden=true;say('六面都拍好了！','我想一下喔');await wait(60);
+  const g=K.join(shots);if(g.ok)plan(g.st);else openFix(g)}
+
+// ---- 有顏色對不上：請孩子點一點改掉 ----
+let fx=null;
+function openFix(g){fx={st:g.st,q:new Set(g.q.filter(i=>i%9!==4)),sel:-1};show('fix');drawFix();say('有幾格我看不清楚',fx.q.size?'看看有「？」的格子，點一下改顏色':'跟你的方塊比一比，點一下改顏色')}
+function drawFix(){
+  $('net').innerHTML=[0,1,2,3,4,5].map(f=>`<div>${fx.st.slice(f*9,f*9+9).map((c,j)=>{const i=f*9+j;return`<button data-i="${i}" ${j===4?'disabled':''} class="${i===fx.sel?'sel':fx.q.has(i)?'ask':''}" style="background:${HEX[c]}" aria-label="${CN[c]}">${fx.q.has(i)?'？':''}</button>`}).join('')}</div>`).join('');
+  $('pal').innerHTML=HEX.map((h,c)=>`<button data-c="${c}" style="background:${h}" aria-label="${CN[c]}色" ${fx.sel<0?'disabled':''}></button>`).join('');$('pal').style.opacity=fx.sel<0?.4:1}
+$('net').onclick=e=>{const b=e.target.closest('button');if(b){fx.sel=+b.dataset.i;drawFix();say('應該是什麼顏色？','點下面的顏色')}};
+$('pal').onclick=e=>{const b=e.target.closest('button');if(!b||fx.sel<0)return;fx.st[fx.sel]=+b.dataset.c;fx.q.delete(fx.sel);fx.sel=-1;drawFix();const ok=!C.parse(fx.st).err;say(ok?'太好了，都對了！':'改好了',ok?'按「改好了」':'再看看其他格子')};
+$('fixOk').onclick=()=>{const r=C.parse(fx.st);if(!r.err){plan(fx.st);return}
+  const n=[0,1,2,3,4,5].map(c=>fx.st.filter(v=>v===c).length),over=n.findIndex(v=>v>9);fx.q=new Set(r.bad.filter(i=>i%9!==4));drawFix();
+  say('還有格子怪怪的',over>=0?`${CN[over]}色太多了，有幾格應該是別的顏色`:r.bad.length?'看看有「？」的格子':'找不到的話，就全部重拍')};
+
+// ---- 一步一步教 ----
+const cube=cube3($('cube'),C,HEX),EVERY=6;
+let loop=0,mode='';   // hold 拿好、step 轉、look 比一比、done 完成
+async function plan(s){
+  const r=await solve(s);
+  if(r.err){openFix({st:s,q:r.bad||[]});return}
+  const k=K.comfy(r.moves);Object.assign(S,{from:K.seen(s,k.u,k.f),moves:k.moves,k:0,u:k.u,f:k.f});
+  show('teach');if(!r.moves.length){win();return}keep();hold()}
+const at=k=>S.moves.slice(0,k).reduce(C.turn,S.from);
+const trail=()=>{$('trail').innerHTML=S.moves.map((_,i)=>`<li class="${i<S.k?'on':i===S.k?'now':''}"></li>`).join('')};
+const ui=(m,next,back,lost)=>{mode=m;$('next').textContent=next;$('back').hidden=!back;$('back').textContent=back||'';$('lost').hidden=!lost;trail()};
+const VIEW=[[.5,.6],[.5,.5],[.3,.5],[.5,.22],[-.5,.5],[.4,.85]];
+// 重複播放：箭頭 → 轉 → 停一下
+async function play(k){
+  const id=++loop,m=S.moves[k],f=m/3|0,to=[-Math.PI/2,-Math.PI,Math.PI/2][m%3],ms=m%3===1?1500:900,a=at(k),b=C.turn(a,m),frame=()=>new Promise(requestAnimationFrame);
+  const [y,p]=VIEW[f],from={...cube.look};cube.ring=[];cube.cells=a;cube.turn=null;cube.arrow=m;
+  if(still){cube.look={y,p};cube.pulse=0;cube.draw();return}
+  let t0=performance.now();
+  while(id===loop){const t=performance.now()-t0;
+    const e=Math.min(1,t/300);if(cube.look.y!==y||cube.look.p!==p)cube.look=e<1?{y:from.y+(y-from.y)*e,p:from.p+(p-from.p)*e}:{y,p};
+    if(t<1500){cube.cells=a;cube.turn=null;cube.arrow=m;cube.pulse=t/150}
+    else if(t<1500+ms){const u=(t-1500)/ms;cube.arrow=-1;cube.turn={f,a:to*u*u*(3-2*u)}}
+    else if(t<2500+ms){cube.turn=null;cube.arrow=-1;cube.cells=b}
+    else t0=performance.now();
+    cube.draw();await frame()}}
+async function rest(k,ring){
+  const id=++loop;cube.cells=at(k);cube.turn=null;cube.arrow=-1;cube.ring=ring;cube.look={y:.5,p:.55};cube.pulse=0;cube.draw();
+  while(id===loop&&ring.length&&!still){cube.pulse=performance.now()/180;cube.draw();await new Promise(requestAnimationFrame)}}
+function hold(){ui('hold','拿好了','',false);$('trail').style.visibility='hidden';rest(S.k,[0,2]);say(`${CN[S.u]}色朝上，${CN[S.f]}色對著你`,'看中間那一格，拿成跟圖一樣')}
+function step(){
+  $('trail').style.visibility='';keep();ui('step','轉好了',S.k?'上一步':'',true);const [a,b]=K.tell(S.moves[S.k]),left=S.moves.length-S.k;
+  play(S.k);say(`${a}，${b}`,left===1?'最後一步！':`還有 ${left} 步`)}
+function look(){ui('look','一樣！','不一樣',false);rest(S.k,[]);say('停一下，你的方塊長這樣嗎？',`${CN[S.u]}色朝上，${CN[S.f]}色對著你`)}
+function win(){
+  S.k=S.moves.length;ui('done','再玩一次','',false);S.from=S.from||C.solved;rest(S.k,[]);say('你完成了！','好厲害，整顆方塊都轉好了');
+  delete S.from;keep();if(!still){$('party').innerHTML=Array.from({length:50},(_,i)=>`<i style="left:${Math.random()*100}%;background:${HEX[i%6]};--r:${Math.random()*1200-600|0}deg;animation-delay:${(Math.random()*.9).toFixed(2)}s"></i>`).join('');
+    const id=loop;(async()=>{const t0=performance.now();while(id===loop&&page==='teach'){cube.look={y:.5+(performance.now()-t0)/900,p:.5};cube.draw();await new Promise(requestAnimationFrame)}})()}}
+$('next').onclick=()=>{
+  if(mode==='done'){loop++;show('home');return}
+  if(mode==='hold'||mode==='look'){step();return}
+  S.k++;if(S.k===S.moves.length){win();return}
+  if(S.k%EVERY===0&&S.moves.length-S.k>2){keep();look()}else step()};
+const again=()=>{loop++;begin();say('沒關係，再拍一次','我從現在的樣子接著教你')};
+$('back').onclick=()=>{if(mode==='look'){again();return}if(S.k){S.k--;step();$('t2').textContent='把剛剛那一步轉回來，再看一次'}};
+$('lost').onclick=again;
+$('cont').onclick=()=>{show('teach');hold()};
+show('home');
+}
+</script>
+</body>
+</html>
