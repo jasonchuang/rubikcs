@@ -14,7 +14,7 @@ function scanner(el,{Eye,K,HEX,say,done}){
     const d=sx.getImageData(0,0,SEE,SEE).data,rgb=[];let rough=0;
     for(let i=0;i<9;i++){const ch=[[],[],[]];for(let y=-24;y<=24;y+=3)for(let x=-24;x<=24;x+=3){const p=(((i/3|0)*100+50+y)*SEE+i%3*100+50+x)*4;ch.forEach((a,c)=>a.push(d[p+c]))}
       ch.forEach(a=>{a.sort((p,q)=>p-q);if(i!==4)rough=Math.max(rough,a[a.length*.85|0]-a[a.length*.15|0])});rgb.push(ch.map(a=>a[a.length>>1]))}
-    return{found,box,rgb,rough,cls:rgb.map(c=>Eye.nearest(c,REF).c)}}
+    return{found,box,rgb,rough,dark:rgb.every(c=>Math.max(...c)<=45),cls:rgb.map(c=>Eye.nearest(c,REF).c)}}
   function mark(r){
     mx.clearRect(0,0,MW,MW);const {x,y,size}=r.box,u=size*MW/3,X=(x-size/2)*MW,Y=(y-size/2)*MW;
     mx.lineWidth=6;mx.strokeStyle=r.found?'#ffd500':'#fff';mx.setLineDash(r.found?[]:[18,14]);mx.strokeRect(X,Y,size*MW,size*MW);mx.setLineDash([]);
@@ -42,13 +42,13 @@ function scanner(el,{Eye,K,HEX,say,done}){
   function close(){open=false;id++;stop()}
   el.shot.onclick=()=>{
     if(byPic){el.file.value='';el.file.click();return}
-    const v=el.vid;if(!live||!v.videoWidth)return;const r=peek(v,v.videoWidth,v.videoHeight);if(seen(r.rgb))say(`${shots.length+1}／6　這一面拍過了`,NEXT[shots.length]+'。');else take(r.rgb)};
+    const v=el.vid;if(!live||!v.videoWidth)return;const r=peek(v,v.videoWidth,v.videoHeight);if(r.dark)say(`${shots.length+1}／6　畫面太暗了`,'把方塊放進框裡，到亮一點的地方再拍。');else if(seen(r.rgb))say(`${shots.length+1}／6　這一面拍過了`,NEXT[shots.length]+'。');else take(r.rgb)};
   el.redo.onclick=()=>{if(!shots.length||!open)return;shots.pop();dots();ask();if(live)live.rest=Date.now()+1200};
   el.file.onchange=async()=>{
     const f=el.file.files[0];if(!f||!open)return;const url=URL.createObjectURL(f);
     try{const m=new Image();m.src=url;await m.decode();const w=m.naturalWidth,h=m.naturalHeight,q=Math.min(w,h),r=peek(m,w,h);
       mark(r);mx.globalCompositeOperation='destination-over';mx.drawImage(m,(w-q)/2,(h-q)/2,q,q,0,0,MW,MW);mx.globalCompositeOperation='source-over';
-      if(!r.found)say(`${shots.length+1}／6　找不到九宮格`,'拍正、拍近一點，再試一次。');else if(seen(r.rgb))say(`${shots.length+1}／6　這一面拍過了`,'換下一面再拍。');else take(r.rgb)
+      if(!r.found||r.dark)say(`${shots.length+1}／6　找不到九宮格`,'拍正、拍近一點，再試一次。');else if(seen(r.rgb))say(`${shots.length+1}／6　這一面拍過了`,'換下一面再拍。');else take(r.rgb)
     }catch{say(`${shots.length+1}／6　這張打不開`,'再拍一次。')}
     URL.revokeObjectURL(url)};
   document.addEventListener('visibilitychange',()=>{if(!open)return;if(document.hidden){id++;stop()}else if(!byPic)camera()});
