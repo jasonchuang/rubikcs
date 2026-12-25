@@ -75,7 +75,7 @@ ol.list b{font-weight:900}ol.list button[aria-current=true]{background:var(--go)
 .pair figure{margin:0;text-align:center}.pair .face{aspect-ratio:1;margin-bottom:6px;gap:4px;padding:5px}.pair .face i{border-radius:6px;font:900 18px/1 inherit;display:grid;place-items:center;color:#10131c}
 .pair .top{height:20px;border-radius:5px;display:grid;place-items:center;color:#10131c;font-size:13px;line-height:1;margin-bottom:4px}
 .pair figcaption{font-size:15px;line-height:1.35}.pair figure.on .face{box-shadow:0 0 0 4px var(--go)}
-#chkS{text-align:center;min-height:72px;margin-bottom:10px}#check{width:100%;margin-bottom:18px}
+#scBar{display:flex;align-items:center;gap:10px;padding-block:6px}#scT{flex:1}#scBar .row{grid-auto-columns:auto;gap:6px}#scBar button{min-height:44px;padding:4px 10px;font-size:14px}#chkS{text-align:center;min-height:72px;margin-bottom:10px}#check{width:100%;margin-bottom:18px}
 .rounds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}.rounds span{border-top:6px solid var(--soft);padding-top:5px;font-size:14px;text-align:center}.rounds .ok{border-color:var(--ink)}.rounds .at{border-color:var(--go);font-weight:900}
 #trW{margin-bottom:12px}#trC{margin-top:22px}#skills{margin-top:0}.now strong{text-wrap:balance}
 .tok button{min-width:0;font-size:18px}#alTip{margin-bottom:10px}#alKnow,#alFirst{width:100%}#alKnow[aria-pressed=true]{background:var(--ink);color:var(--panel);font-weight:900}#alFirst{margin:12px 0 0}#alFirst[aria-pressed=true]{background:var(--go);color:#10131c;font-weight:900}
@@ -89,12 +89,14 @@ ol.list b{font-weight:900}ol.list button[aria-current=true]{background:var(--go)
 <div class="stage"><div class="in">
   <h1>魔術方塊解答者</h1>
   <div class="tabs"><button id="tabSolve">解方塊</button><button id="tabTrain">練招式</button><button id="tabAlgs">公式</button><button id="tabPlay">自己轉</button></div>
+  <div id="scBar" class="tip" hidden><p id="scT" role="status"></p><div class="row"><button id="scSet">校正</button><button id="scOff">中斷</button></div></div>
 
   <div id="inputTop">
     <p class="hold" id="hold"></p>
     <div id="fill">
       <div class="frame" id="frame"></div>
       <div class="row" style="margin-bottom:10px"><button id="cam" class="go">開鏡頭掃描</button><button id="album">拍照或選照片</button></div>
+      <button id="scGo" style="width:100%;margin-bottom:10px" hidden>連接 GoCube 藍牙方塊</button>
       <p id="camMsg" class="tip" role="status" hidden></p>
       <div class="pal" id="pal"></div>
       <div class="row"><button id="prevF">上一面</button><button id="undo">復原</button><button id="nextF">下一面</button></div>
@@ -148,6 +150,7 @@ ol.list b{font-weight:900}ol.list button[aria-current=true]{background:var(--go)
     <p class="note">最快的方法是按「開鏡頭掃描」，把方塊對準白框，認到就會自動換下一面。不能開鏡頭時，改按「拍照或選照片」，六面各拍一張。認錯的格子，先選顏色再點它就能改。照片只在你的手機上計算，不會上傳。大方塊四周的色條是相鄰面的中心顏色，拿方塊時對齊它，方向就不會錯。適用白對黃、綠對藍、紅對橘的標準配色。</p>
   </div>
   <div id="stepBot" hidden>
+    <button id="scRe" class="go big" style="margin-bottom:18px" hidden>從目前狀態重新教我</button>
     <button id="check"></button>
     <h2 id="cnt"></h2>
     <p id="note"></p>
@@ -515,6 +518,37 @@ function eyeCore(C){
   return{BASE,guess,locate,nearest,refs,spin,learned,compare}}
 </script>
 <script>
+// GoCube 的藍牙訊息。格式：2A 長度 種類 內容 檢查碼 0D 0A；長度不含最後兩個位元組。
+// 參考 https://github.com/oddpetersson/gocube-protocol
+function goCore(){
+  const COLOR=[5,2,0,3,1,4];                      // GoCube 的 藍綠白黃紅橘 -> 本程式的面編號
+  // 每面從左上順時針 8 格，對應到本程式的格子。它的白、黃兩面是以紅色朝前來看，所以要轉方向
+  const SIDE=[0,1,2,5,8,7,6,3],RING=[SIDE,SIDE,[6,3,0,1,2,5,8,7],[2,5,8,7,6,3,0,1],SIDE,SIDE];
+  const ASK={battery:0x32,state:0x33,solved:0x35,quiet:0x37};
+  function read(type,b){
+    if(type===1){const moves=[];for(let i=0;i+1<b.length;i+=2)if(b[i]<12)moves.push(COLOR[b[i]>>1]*3+(b[i]&1?2:0));return{moves}}
+    if(type===2&&b.length>=54){const state=Array(54).fill(-1);
+      for(let g=0;g<6;g++){const f=COLOR[g]*9;state[f+4]=COLOR[b[g*9]];RING[g].forEach((k,i)=>state[f+k]=COLOR[b[g*9+1+i]])}
+      return state.every(v=>v>=0)?{state}:null}
+    if(type===5&&b.length)return{battery:b[0]};
+    return null}
+  // 一則訊息可能分成幾包送來，也可能一包有好幾則
+  function reader(){
+    let buf=[];
+    return bytes=>{
+      buf.push(...bytes);const out=[];
+      while(buf.length){
+        if(buf[0]!==0x2A){buf.shift();continue}
+        if(buf.length<2)break;
+        const n=buf[1];if(n<4){buf.shift();continue}
+        if(buf.length<n+2)break;
+        const sum=buf.slice(0,n-1).reduce((a,v)=>a+v,0)&255;
+        if(sum!==buf[n-1]||buf[n]!==13||buf[n+1]!==10){buf.shift();continue}
+        const e=read(buf[2],buf.slice(3,n-1));if(e)out.push(e);buf=buf.slice(n+2)}
+      return out}}
+  return{ASK,reader}}
+</script>
+<script>
 {
 const C=cubeCore(),Eye=eyeCore(C),$=i=>document.getElementById(i);
 const HEX=['#ffffff','#e3202b','#12a150','#ffd61f','#ff8412','#2467f2'],CN=['白','紅','綠','黃','橘','藍'],FN=['上','右','前','下','左','後'],LET='URFDLB';
@@ -725,13 +759,13 @@ const WHY={
   twist:()=>'顏色數量對，但有角塊的方向不可能出現。請檢查角落的顏色順序；如果都沒填錯，可能是方塊的某個角被扭轉過。',
   flip:()=>'顏色數量對，但有邊塊的兩個顏色填反了。如果都沒填錯，可能是方塊拆開後裝錯了。',
   parity:()=>'顏色數量對，但有兩塊的位置互換了，這種狀態轉不出來。請再檢查一次；如果都沒填錯，可能是方塊拆開後裝錯了。'};
-async function start(s){
+async function start(s,way='learn'){
   if(busy)return;busy=true;$('solve').disabled=$('fromHere').disabled=true;say('計算中…');
   const r=await solve(s);busy=false;$('solve').disabled=$('fromHere').disabled=false;
   if(r.err){bad=r.bad;say(WHY[r.err](r.name),1);if(bad.length&&!bad.some(i=>(i/9|0)===S.face))S.face=bad[0]/9|0;drawInput();return}
   say('');
   if(!r.moves.length){if(S.mode==='play')$('playNote').textContent='這顆已經是完成的樣子，先打亂再解。';else say('這顆已經解好了。');return}
-  S.from=s;S.sol=r.moves;S.step=S.ok=0;shown.clear();S.re=false;S.way='learn';show('steps');
+  S.from=s;S.sol=r.moves;S.step=S.ok=0;shown.clear();S.re=false;S.way=way;show('steps');
 }
 $('solve').onclick=()=>{
   const n=S.st.filter(v=>v<0).length;
@@ -774,7 +808,7 @@ function draw(){
     g.beginPath();[[-1.2,-.13],[.45,-.13],[.45,-.4],[1.3,0],[.45,.4],[.45,.13],[-1.2,.13]].forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](...P(a,b)));g.closePath();
     g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#10131c';g.stroke();g.fillStyle='#fff';g.fill();
     if(x%3===1){const c=P(-.4,0);g.beginPath();g.arc(...c,17,0,7);g.fillStyle='#10131c';g.fill();g.fillStyle='#fff';g.font='900 15px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('×2',c[0],c[1]+1)}};
-  if(!anim){group(()=>true,same,[]);if(S.mode==='train'&&tr.arrow>=0)arrow(tr.arrow);return}
+  if(!anim){group(()=>true,same,[]);if(S.mode==='train'&&tr.arrow>=0)arrow(tr.arrow);if(S.mode==='steps'&&sc.on&&sc.arrow>=0)arrow(sc.arrow);return}
   // 沿轉動軸切成三片，由遠到近畫
   const e=C.dot(eye,same(n)),slab=l=>group(c=>C.dot(c,n)===l,anim.ls.includes(l)?both:same,l>0?[[.5,-1]]:l<0?[[-.5,1]]:[[.5,1],[-.5,-1]]);
   (e>.5?[-1,0,1]:e<-.5?[1,0,-1]:[-1,1,0]).forEach(slab);
@@ -833,6 +867,7 @@ function build(){
 const stateAt=k=>plan.slice(0,k).reduce((s,x)=>x.m<0?s:C.turn(s,x.m),S.from);
 const holdAt=k=>k?C.hold(G.u,plan[k-1].h):G;
 function drawStep(){
+  $('check').hidden=$('auto').hidden=$('back').hidden=$('next').hidden=sc.on;$('scRe').hidden=true;
   if(own){drawOwn();return}
   $('again').textContent='再看一次';$('next').textContent='下一步';
   const k=S.step,n=plan.length,x=plan[k-1],fast=S.way==='fast',ST=C.stages(S.base,G.f),cur=x||{c:0,st:-1};
@@ -850,6 +885,7 @@ function drawStep(){
   $('stages').hidden=fast;
   if(!fast)$('stages').innerHTML=ST.map(([t,d],i)=>{const a=plan.findIndex(x=>x.st===i),len=plan.filter(x=>x.st===i).length,over=len?k>=a+len:cur.st>i;
     return `<li><button data-k="${a+1}" ${len?'':'disabled'} ${cur.st===i?'aria-current="true"':''}><b>${i+1}. ${t}</b><small>${len?over?'完成':len+' 步':'這次不用做'}</small><span>${d}</span></button></li>`}).join('');
+  if(sc.on)scStep();
 }
 // 學會的招式：先不示範，讓使用者自己試。own 是這一段的編號
 const chunkEnd=c=>plan.findLastIndex(x=>x.c===c)+1;
@@ -864,19 +900,19 @@ function step(k,demo){
   const c=plan[k-1];own=!demo&&!auto&&S.way==='learn'&&c&&S.sk[c.st]===3&&!shown.has(c.c)&&plan[k-2]?.c!==c.c&&chunkEnd(c.c)>k?c.c:0;
   if(own){anim=null;S.step=k;cube=stateAt(k-1);grip(C.hold(G.u,c.h));look(2);drawStep();keep();return}
   anim=null;S.step=k;cube=stateAt(Math.max(0,k-1));grip(holdAt(k));
-  const x=plan[k-1];if(x&&x.m>=0){look(x.r/3|0);spin(x.m,350,600)}else{look(2);wake()}
+  const x=plan[k-1];sc.arrow=-1;if(x&&x.m>=0){look(x.r/3|0);spin(x.m,350,600,sc.on?()=>setTimeout(scBack,700):null)}else{look(2);wake();if(sc.on)setTimeout(scBack,1500)}
   drawStep();keep()}
 const halt=()=>{clearInterval(auto);auto=0};
 $('next').onclick=()=>{halt();if(own){ownDone();return}if(S.step<plan.length)step(S.step+1)};
 $('back').onclick=()=>{halt();if(S.step)step(S.step-1,true)};
-$('again').onclick=()=>{halt();if(own)shown.add(own);step(S.step,true)};
+$('again').onclick=()=>{halt();if(own)shown.add(own);if(own&&sc.on){scLocate();return}step(S.step,true)};
 $('moves').onclick=e=>{const b=e.target.closest('button');if(b){halt();step(+b.dataset.k,true)}};
 $('auto').onclick=()=>{
   if(auto){halt();drawStep();return}
   auto=setInterval(()=>{if(S.step>=plan.length){halt();drawStep()}else step(S.step+1)},1900);
   step(S.step>=plan.length?0:S.step+1)};
-$('stages').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){halt();step(+b.dataset.k);scrollTo(0,0)}};
-$('way').onclick=()=>{S.way=S.way==='fast'?'learn':'fast';S.step=S.ok=0;show('steps')};
+$('stages').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){halt();step(+b.dataset.k,sc.on);scrollTo(0,0)}};
+$('way').onclick=()=>{if(sc.on){start(sc.s,S.way==='fast'?'learn':'fast');return}S.way=S.way==='fast'?'learn':'fast';S.step=S.ok=0;show('steps')};
 $('edit').onclick=()=>{if(S.st.join()!==S.from.join()){S.st=S.from.slice();S.raw=none();S.q=[]}undo=[];show('input')};
 
 // ---- 自己轉 ----
@@ -1025,6 +1061,92 @@ function drawAlgList(){
   $('alFirst').hidden=!fl;$('alFirst').setAttribute('aria-pressed',!!only);$('alFirst').textContent=only?'顯示全部':`只看先學的 ${fl} 條`;
   $('alList').innerHTML=s.groups.map(g=>{const l=g.cases.filter(c=>!only||c.first);return l.length?`<h3>${g.name}</h3><div class="g">${l.map(c=>`<button data-c="${c.id}" ${c.id===S.aid?'aria-current="true"':''}>${c.code?'':algPic(c,c.show||s.show)}<b>${c.name}</b><span>${c.code?words(c.alg):pretty(c.alg)}</span>${S.kn.includes(c.id)?'<small>會了</small>':c.first?'<small>先學</small>':''}</button>`).join('')}</div>`:''}).join('')}
 
+// ---- GoCube 藍牙方塊 ----
+// s 是真方塊現在的樣子，at 是已經做完幾步，half 是轉半圈時已轉的那一下，off 是轉錯還沒轉回來的動作
+const Go=goCore(),sc={on:false,s:null,path:new Map(),at:0,half:-1,off:[],lost:false,arrow:-1,seq:0,asked:-1,bat:null,idle:0,sure:0,link:null,feed:null};
+const toRel=m=>hd.face.indexOf(m/3|0)*3+m%3,flip=m=>(m/3|0)*3+2-m%3;
+const scSay=(t,on=sc.on)=>{$('scBar').hidden=!t;$('scT').textContent=t;$('scSet').parentNode.hidden=!on};
+const scInfo=()=>scSay('GoCube 已連線'+(sc.bat===null?'':`，電量 ${sc.bat}%`));
+const scAsk=()=>{sc.asked=sc.seq;sc.link?.send([Go.ASK.state])};
+// 每個走得到的狀態 -> 做完了幾步
+function scPath(){
+  const p=sc.path=new Map(),add=(s,at,half=-1)=>{const k=s.join();p.has(k)?p.get(k).push({at,half}):p.set(k,[{at,half}])};
+  let s=S.from;add(s,0);
+  plan.forEach((x,i)=>{if(x.m>=0){if(x.m%3===1)for(const m of[x.m-1,x.m+1])add(C.turn(s,m),i,m);s=C.turn(s,x.m)}add(s,i+1)})}
+// 對照真方塊走到哪裡，決定下一步要教什麼
+function scLocate(){
+  // 同一個樣子可能出現不只一次（例如先轉再轉回來），一律算最後一次，中間那幾步不必做
+  const h=sc.path.get(sc.s.join())?.reduce((a,b)=>b.at>a.at?b:a);
+  if(h){sc.at=h.at;sc.half=h.half;sc.off=[];sc.lost=false}
+  else if(!sc.off.length)sc.lost=true;
+  const n=plan.length,c=plan[sc.at],first=c?plan.findIndex(x=>x.c===c.c):0;
+  own=c&&!sc.lost&&S.way==='learn'&&S.sk[c.st]===3&&!shown.has(c.c)&&chunkEnd(c.c)-first>1?c.c:0;
+  S.step=own?first+1:c?sc.at+(c.m<0?2:1):n;S.ok=sc.at;
+  if(!anim)cube=sc.s;sc.arrow=-1;grip(holdAt(S.step));look(2);drawStep();if(sc.arrow>=0)look(sc.arrow/3|0);keep();wake()}
+function scStep(){
+  const n=plan.length,x=plan[S.step-1],wrong=sc.off.length;sc.arrow=-1;
+  $('again').disabled=sc.lost||!!wrong||sc.at===n;$('scRe').hidden=!sc.lost&&!wrong;
+  if(sc.lost){$('nowT').textContent='手上的方塊和畫面不一樣';$('nowS').textContent='按「從目前狀態重新教我」，就從你現在的樣子接著教。'}
+  else if(wrong){sc.arrow=toRel(flip(sc.off.at(-1)));$('nowT').textContent='轉錯了：'+tell(sc.arrow);$('nowS').textContent=wrong>1?`照箭頭轉回來，還有 ${wrong} 下。也可以從現在的樣子重新教。`:'照箭頭轉回來，就能接著做。'}
+  else if(sc.at===n){$('nowT').textContent='解開了！';$('nowS').textContent=`${n} 步全部完成`;$('bar').style.width='100%'}
+  else{
+    const re=plan[S.step-2]?.m<0;
+    if(sc.half>=0){sc.arrow=toRel(sc.half);$('nowT').textContent='同一層再轉一次'}
+    else{sc.arrow=x.r;$('nowT').textContent=(re?`換成${CN[x.h]}色朝自己，`:'')+tell(x.r)}
+    $('nowS').textContent=`第 ${S.step} / ${n} 步，${CN[G.u]}色朝上、${CN[x.h]}色朝自己`;$('bar').style.width=sc.at/n*100+'%'}}
+const scBack=()=>{if(sc.on&&S.mode==='steps'&&!chk&&!img&&!anim){cube=sc.s;scLocate()}};
+// 換到某個畫面，或重新讀到狀態時，讓畫面和真方塊一致
+function scEnter(){
+  if(img||chk)return;
+  if(S.mode==='input'){S.st=sc.s.slice();S.raw=none();S.q=[];undo=[];bad=[];say('');drawInput();say(C.solved.every((v,i)=>v===sc.s[i])?'已讀到你的方塊，現在是完成的樣子。先打亂，再按「算出解法」。':'已讀到你的方塊，可以按「算出解法」。');keep()}
+  else if(S.mode==='steps'){anim=null;cube=sc.s;sc.off=[];sc.lost=false;scPath();scLocate()}
+  else if(S.mode==='play')set(sc.s.slice())}
+function scTurn(m){
+  const was=sc.s;sc.s=C.turn(was,m);sc.seq++;clearTimeout(sc.idle);sc.idle=setTimeout(scAsk,1200);   // 停手後再對一次，避免漏掉動作
+  if(img||chk)return;
+  if(S.mode==='input')scEnter();
+  else if(S.mode==='play'){finish();S.play=cube=was;play(m,true,true)}
+  else if(S.mode==='train')trainMove(m);
+  else if(S.mode==='steps'){
+    if(!sc.lost&&!sc.path.has(sc.s.join())){const o=sc.off;if(o.length&&o.at(-1)===flip(m))o.pop();else{o.push(m);if(o.length>2&&o.at(-2)===m&&o.at(-3)===m)o.splice(-3,3,flip(m))}}
+    finish();cube=was;spin(m,0,160);scLocate()}}
+function scState(s){
+  if(!sc.on)clearTimeout(sc.idle);
+  if(sc.on&&sc.asked!==sc.seq)return;             // 問了之後又轉過，這份已經過期
+  if(C.parse(s).err){sc.on=false;scSay('GoCube 回報的顏色對不起來。請把方塊轉回完成的樣子，再按「校正」。',true);return}
+  const same=sc.on&&s.join()===sc.s.join();if(same)return;
+  halt();sc.s=s;sc.on=true;scInfo();scEnter()}
+const scEvents={
+  searching:()=>scSay('正在找 GoCube。轉一下方塊讓它醒來，放在手機旁邊。',false),
+  connected:()=>{sc.feed=Go.reader();sc.asked=sc.seq;scSay('連上了，正在讀取方塊…',false);sc.link.send([Go.ASK.quiet]);sc.link.send([Go.ASK.battery]);
+    let n=0;const go=()=>{if(sc.on||!sc.link)return;if(n++>3){scSay('連上了，但讀不到方塊的狀態。請中斷後重新連接。',true);return}scAsk();sc.idle=setTimeout(go,2000)};go()},
+  data:b=>{for(const e of sc.feed?.(b)||[]){
+    if(e.moves&&sc.on)e.moves.forEach(scTurn);else if(e.state)scState(e.state);else if(e.battery!==undefined){sc.bat=e.battery;if(sc.on)scInfo()}}},
+  closed:why=>{
+    const was=sc.on;clearTimeout(sc.idle);sc.on=false;sc.link=null;sc.arrow=-1;sc.bat=null;
+    scSay({user:'',off:'請先打開藍牙，再連接一次。',denied:'還沒有允許使用藍牙。請到「設定」打開這個 App 的藍牙權限。',none:'找不到 GoCube。請轉一下方塊讓它醒來，並關掉 GoCube 官方 App，再試一次。',lost:'GoCube 斷線了。轉一下方塊，再連接一次。'}[why]??'連不上 GoCube，請再試一次。',false);
+    $('scGo').disabled=false;if(was&&S.mode==='steps'){own=0;finish();cube=stateAt(S.step);grip(holdAt(S.step));if(!chk&&!img)drawStep();wake()}}};
+// App 用原生藍牙；電腦或 Android 的 Chrome 用網頁藍牙。iPhone 的 Safari 兩者都沒有，按鈕就不出現
+const native=window.webkit?.messageHandlers?.gocube;
+async function webLink(){
+  const U='6e40000X-b5a3-f393-e0a9-e50e24dcca9e',id=n=>U.replace('X',n);let d;
+  try{d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'GoCube'},{namePrefix:'Rubik'}],optionalServices:[id(1)]})}catch(e){scEvents.closed(e.name==='NotFoundError'?'user':'');return}
+  let why='lost';d.addEventListener('gattserverdisconnected',()=>scEvents.closed(why),{once:true});
+  try{const v=await(await d.gatt.connect()).getPrimaryService(id(1)),rx=await v.getCharacteristic(id(2)),tx=await v.getCharacteristic(id(3));
+    let q=Promise.resolve();sc.link={send:b=>{q=q.then(()=>rx.writeValue(new Uint8Array(b))).catch(()=>{})},close:()=>{why='user';d.gatt.disconnect()}};
+    tx.addEventListener('characteristicvaluechanged',e=>scEvents.data([...new Uint8Array(e.target.value.buffer,e.target.value.byteOffset,e.target.value.byteLength)]));
+    await tx.startNotifications();scEvents.connected()
+  }catch{if(d.gatt.connected){why='';d.gatt.disconnect()}else scEvents.closed('')}}
+if(native)window.goCube=(type,value)=>scEvents[type]?.(value);
+$('scGo').hidden=!native&&!navigator.bluetooth;
+$('scGo').onclick=()=>{if(sc.link)return;$('scGo').disabled=true;scEvents.searching();
+  if(native){sc.link={send:b=>native.postMessage({send:b}),close:()=>native.postMessage({cmd:'disconnect'})};native.postMessage({cmd:'connect'})}else webLink()};
+$('scOff').onclick=()=>sc.link?.close();
+$('scRe').onclick=()=>start(sc.s);
+$('scSet').onclick=()=>{
+  if(!sc.sure){sc.sure=setTimeout(()=>{sc.sure=0;$('scSet').textContent='校正'},5000);$('scSet').textContent='已解好？再按一次';return}
+  clearTimeout(sc.sure);sc.sure=0;$('scSet').textContent='校正';sc.seq++;sc.link?.send([Go.ASK.solved]);sc.on=false;setTimeout(scAsk,300)};
+
 // ---- 拿法選項 ----
 function drawBase(){
   $('bases').innerHTML=HEX.map((c,i)=>`<button class="pick" data-b="${i}" aria-pressed="${i===S.base}" style="background:${c}">${CN[i]}</button>`).join('');
@@ -1040,10 +1162,11 @@ function show(m){
   $('tabSolve').setAttribute('aria-pressed',i||m==='steps');$('tabTrain').setAttribute('aria-pressed',m==='train');$('tabAlgs').setAttribute('aria-pressed',m==='algs');$('tabPlay').setAttribute('aria-pressed',p);
   if(i){bad=[];say('');drawInput()}
   grip(G);
-  if(m==='steps'){build();cube=stateAt(S.step);grip(holdAt(S.step));look(2);drawStep()}
+  if(m==='steps'){build();cube=stateAt(S.step);grip(holdAt(S.step));look(2);if(!sc.on)drawStep()}
   if(m==='train')level();
   if(m==='algs')openAlg(S.aid,true);
   if(p){cube=S.play;if(S.ph)grip(C.hold(...S.ph));drawPad();$('pUndo').disabled=!S.hist.length;look(2)}
+  if(sc.on)scEnter();
   wake();keep();scrollTo(0,0)}
 $('tabSolve').onclick=()=>{if(S.mode!=='input'&&S.mode!=='steps')show(S.back==='steps'&&S.sol.length?'steps':'input')};
 const away=m=>{if(S.mode==='input'||S.mode==='steps')S.back=S.mode;if(S.mode!==m)show(m)};

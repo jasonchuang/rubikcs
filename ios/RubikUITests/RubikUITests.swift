@@ -62,6 +62,14 @@ final class RubikUITests: XCTestCase {
         snap("3-training")
     }
 
+    /// 模擬器沒有藍牙，只確認按鈕會叫起原生連線，而且網頁收得到回覆。
+    func testGoCubeButtonReachesBluetooth() {
+        button("連接 GoCube 藍牙方塊").tap()
+        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if alert.waitForExistence(timeout: 8) { alert.buttons.element(boundBy: alert.buttons.count - 1).tap() }
+        XCTAssertTrue(text(startingWith: "請先打開藍牙").waitForExistence(timeout: slow), "沒有收到藍牙狀態")
+    }
+
     /// algs.js 沒有載入時，網頁會把「公式」分頁藏起來。
     func testAlgorithms() {
         XCTAssertTrue(button("公式").waitForExistence(timeout: slow), "公式資料沒有載入")

@@ -6,4 +6,6 @@
 
 - `docs/index.html`：整個網頁，不需要安裝或建置，用瀏覽器打開即可。顏色辨識和解法都在瀏覽器裡計算，鏡頭畫面和照片不會上傳。
 - `docs/algs.js`：公式大全的資料（入門、F2L 41 條、OLL 57 條、PLL 21 條）。圖和動畫都由公式反推，要改公式只改這個檔案。
+- `ios/`：iPhone App，直接內附 `docs`。用 Xcode 打開 `ios/Rubik.xcodeproj` 執行。
+- GoCube 藍牙方塊：在 App（或電腦、Android 的 Chrome）連上後，解題會跟著真方塊走，轉錯會提醒怎麼轉回來。
 - `test/`：公式、解題演算法、顏色辨識和檢查點的測試，用 `node --test` 執行（Node 20 以上）。

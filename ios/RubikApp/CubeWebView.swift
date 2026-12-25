@@ -12,6 +12,7 @@ struct CubeWebView: UIViewRepresentable {
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(context.coordinator, name: "app")
+        config.userContentController.add(context.coordinator.goCube, name: "gocube")
         config.userContentController.addUserScript(
             WKUserScript(source: Self.bridge, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
@@ -25,6 +26,7 @@ struct CubeWebView: UIViewRepresentable {
         #if DEBUG
         view.isInspectable = true
         #endif
+        context.coordinator.goCube.webView = view
         view.load(URLRequest(url: BundledSite.home))
         return view
     }
@@ -60,6 +62,7 @@ struct CubeWebView: UIViewRepresentable {
     """
 
     final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler {
+        let goCube = GoCubeLink()
         private let haptic = UINotificationFeedbackGenerator()
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -93,6 +96,9 @@ struct CubeWebView: UIViewRepresentable {
         }
 
         /// 記憶體不足時系統會關掉網頁，重新載入就會接回存好的進度。
-        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            goCube.disconnect()
+            webView.reload()
+        }
     }
 }

@@ -196,6 +196,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "魔術方塊";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.puzzle-games";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "連接你的 GoCube，讀取方塊現在的樣子和每一次轉動。";
 				INFOPLIST_KEY_NSCameraUsageDescription = "用鏡頭掃描方塊六個面的顏色。畫面只在這支 iPhone 上計算，不會上傳。";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
@@ -219,6 +220,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "魔術方塊";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.puzzle-games";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "連接你的 GoCube，讀取方塊現在的樣子和每一次轉動。";
 				INFOPLIST_KEY_NSCameraUsageDescription = "用鏡頭掃描方塊六個面的顏色。畫面只在這支 iPhone 上計算，不會上傳。";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
