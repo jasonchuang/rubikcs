@@ -54,6 +54,13 @@ test('手順：接起來的公式做完會還原，準備步驟也對', () => {
     const x = Fl.pickLink(ls, y); assert.ok(T.done(T.runAll(T.runAll(C.solved, x.setup), x.tokens)));
     assert.equal(x.tokens.length, x.steps.length); assert.equal(T.join(x.tokens).length, x.tokens.length); for (let k = 1; k < ls.length; k++) assert.ok(Fl.seam(x, k)); }
 });
+test('手順：會整條抵消的組合一定會被認出來，其他組合都有銜接點', () => {
+  const by = s => A.find(x => x.id === s).groups.flatMap(g => g.cases), auf = [[], ['U'], ['U2'], ["U'"]]; let bad = 0, n = 0;
+  for (const [a, b] of [['f2l', 'oll'], ['oll', 'pll']]) for (const p of by(a)) for (const q of by(b)) for (const u of auf) {
+    const x = { ...Fl.chain([p.alg.split(' '), [...u, ...q.alg.split(' ')]]), cs: [p, q] }; n++;
+    if (!Fl.whole(x)) bad++; else assert.ok(x.part.indexOf(1) > 0, p.id + q.id); }
+  assert.ok(bad > 0 && bad < n * .05, `${bad}/${n}`);
+});
 test('手順：基本手順重複後回到還原', () => {
   assert.equal(Fl.loop("R U R' U'").times, 6);
   for (const a of ["R' F R F'", "L' U' L U", "R U R' U' R' F R F'", "R U R' U R U2 R'", "M' U2 M U2"]) assert.ok(Fl.loop(a).tokens.length <= 48, a + Fl.loop(a).times);
