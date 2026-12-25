@@ -1,5 +1,5 @@
 // 用鏡頭（或相簿、相機）拍六面。判斷顏色和拼成方塊用 ../easy/core.js、../easy/kid.js。
-// el：{vid, marks, dots, shot, redo, file}；say(標題, 說明)；done(拼好的結果)
+// el：{vid, marks, dots, shot, redo, file, album, pick, alt（鏡頭不能用時顯示）, why, retry}；say(標題, 說明)；done(拼好的結果)
 function scanner(el,{Eye,K,HEX,say,done}){
   const SEE=300,LOW=90,MW=480,GUIDE={x:.5,y:.5,size:.66},make=n=>{const c=document.createElement('canvas');c.width=c.height=n;return c.getContext('2d',{willReadFrequently:true})};
   const sx=make(SEE),lx=make(LOW),mx=el.marks.getContext('2d'),REF=Eye.refs(Array(54).fill(null));
@@ -30,13 +30,16 @@ function scanner(el,{Eye,K,HEX,say,done}){
     live.same=good&&!old&&key===live.key?live.same+1:0;live.key=key;if(old&&++live.old===10)say(`${shots.length+1}／6　這一面拍過了`,NEXT[shots.length]+'。');if(!old&&live.old){live.old=0;ask()}
     if(live.same>=3)take(r.rgb)}
   function stop(){if(live){clearInterval(live.timer);live.stream.getTracks().forEach(t=>t.stop());live=null}el.vid.srcObject=null}
+  // 鏡頭不能用：說明原因，改成一張一張拍、選照片或自己填
+  const WHY={NotAllowedError:'鏡頭沒有開放。請到瀏覽器的網站設定允許相機；如果是在別的 App 裡打開，改用 Safari 或 Chrome。',NotFoundError:'這台裝置找不到鏡頭。',NotReadableError:'鏡頭正被別的 App 使用，關掉它再試一次。',Slow:'鏡頭一直沒有回應。',None:'這裡不能開鏡頭，改用 Safari 或 Chrome 打開就可以。'};
+  function noCam(name){id++;stop();byPic=true;el.shot.textContent='打開相機';el.why.textContent=(WHY[name]||'鏡頭打不開。')+'也可以用下面的方法。';el.alt.hidden=false;mark({found:false,box:GUIDE});ask()}
   async function camera(){
-    const me=++id;try{
-      if(!navigator.mediaDevices?.getUserMedia)throw 0;
+    const me=++id;el.alt.hidden=true;setTimeout(()=>{if(me===id&&open&&!live)noCam('Slow')},12000);try{
+      if(!navigator.mediaDevices?.getUserMedia)throw{name:'None'};
       const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:960}},audio:false});
       if(me!==id||!open){stream.getTracks().forEach(t=>t.stop());return}
       stop();el.vid.srcObject=stream;live={stream,same:0,key:'',old:0,rest:0,timer:0};await el.vid.play();if(!live)return;live.timer=setInterval(tick,150);byPic=false;el.shot.textContent='拍這面'
-    }catch{if(me!==id||!open)return;stop();byPic=true;el.shot.textContent='打開相機';mark({found:false,box:GUIDE})}
+    }catch(e){if(me===id&&open)noCam(e?.name);return}
     ask()}
   function start(){shots=[];open=true;byPic=false;dots();mx.clearRect(0,0,MW,MW);say('正在打開鏡頭','請按「允許」。');camera()}
   function close(){open=false;id++;stop()}
@@ -44,8 +47,10 @@ function scanner(el,{Eye,K,HEX,say,done}){
     if(byPic){el.file.value='';el.file.click();return}
     const v=el.vid;if(!live||!v.videoWidth)return;const r=peek(v,v.videoWidth,v.videoHeight);if(r.dark)say(`${shots.length+1}／6　畫面太暗了`,'把方塊放進框裡，到亮一點的地方再拍。');else if(seen(r.rgb))say(`${shots.length+1}／6　這一面拍過了`,NEXT[shots.length]+'。');else take(r.rgb)};
   el.redo.onclick=()=>{if(!shots.length||!open)return;shots.pop();dots();ask();if(live)live.rest=Date.now()+1200};
-  el.file.onchange=async()=>{
-    const f=el.file.files[0];if(!f||!open)return;const url=URL.createObjectURL(f);
+  el.retry.onclick=()=>{if(!open)return;byPic=false;say('正在打開鏡頭','請按「允許」。');camera()};
+  el.pick.onclick=()=>{el.album.value='';el.album.click()};
+  el.file.onchange=el.album.onchange=async e=>{
+    const f=e.target.files[0];if(!f||!open)return;const url=URL.createObjectURL(f);
     try{const m=new Image();m.src=url;await m.decode();const w=m.naturalWidth,h=m.naturalHeight,q=Math.min(w,h),r=peek(m,w,h);
       mark(r);mx.globalCompositeOperation='destination-over';mx.drawImage(m,(w-q)/2,(h-q)/2,q,q,0,0,MW,MW);mx.globalCompositeOperation='source-over';
       if(!r.found||r.dark)say(`${shots.length+1}／6　找不到九宮格`,'拍正、拍近一點，再試一次。');else if(seen(r.rgb))say(`${shots.length+1}／6　這一面拍過了`,'換下一面再拍。');else take(r.rgb)

@@ -36,7 +36,10 @@ function flowCore(C,F){
     const parts=cs.map((c,i)=>[...(i?tune[i]:[]),...c.alg.split(' ')]),x=chain(parts),all=C.solved.slice();
     let s=F.runAll(C.solved,back(x.tokens));const last=F.runAll(s,x.tokens);if(!F.done(last))throw Error('flow');
     return{...x,start:s,setup:back(x.tokens),steps:hands(x.tokens),cs}}
-  const pickLink=(lists,turnFirst)=>link(lists.map(any),lists.map((_,i)=>i?[...(turnFirst&&i===1?any([['y'],["y'"]]):[]),...any(AUF)]:[]));
+  // 有些組合前後會互相抵消，整條公式都不見了，那就沒有銜接可練，重抽一次
+  const whole=x=>x.cs.every((_,i)=>x.part.filter(p=>p===i).length>2);
+  const roll=(lists,turnFirst)=>link(lists.map(any),lists.map((_,i)=>i?[...(turnFirst&&i===1?any([['y'],["y'"]]):[]),...any(AUF)]:[]));
+  function pickLink(lists,turnFirst){for(;;){const x=roll(lists,turnFirst);if(whole(x))return x}}
   // 基本手順：從還原的方塊開始，重複幾次會回到還原
   function loop(alg){const t=alg.split(' ');let s=F.runAll(C.solved,t),n=1;while(!F.done(s)&&n<99){s=F.runAll(s,t);n++}
     const parts=Array(n).fill(t),tokens=parts.flat();return{tokens,part:parts.flatMap((p,i)=>p.map(()=>i)),cut:0,start:C.solved,setup:[],steps:hands(tokens),times:n}}
@@ -44,4 +47,4 @@ function flowCore(C,F){
   function seam(x,i){
     const j=x.part.indexOf(i);if(j<1)return null;const near=x.steps.slice(j,j+4),k=near.findIndex(s=>s.swap),s=near[k];
     const NAME={R:'右手',L:'左手'};return{at:j,swap:s?{hand:NAME[s.swap],grip:GRIP[s.w],during:s.during,before:s.t,prev:x.steps[j+k-1].t}:null}}
-  return{hands,chain,link,pickLink,loop,seam,back,GRIP}}
+  return{hands,chain,link,whole,pickLink,loop,seam,back,GRIP}}

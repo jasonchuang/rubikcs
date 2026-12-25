@@ -44,6 +44,7 @@ nav button[aria-current=page]{background:var(--mat);color:var(--black)}
 .pal button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--red)}
 .mat .pal button[aria-pressed=true]{box-shadow:0 0 0 3px var(--mat),0 0 0 6px var(--black)}
 #camBox{position:relative;width:min(100%,50svh);aspect-ratio:1;margin:12px auto;background:var(--black);overflow:hidden;border-radius:6px}
+#alt:not([hidden])+#camBox{width:min(100%,30svh)}
 #camBox *{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #dots{display:flex;justify-content:center;gap:8px;list-style:none;padding:0;margin-bottom:14px}
 #dots li{width:44px;height:44px;background:var(--black);display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;border-radius:5px}#dots li.cur{box-shadow:0 0 0 3px #fff}#dots i{background:#4a4639;border-radius:1px}
@@ -129,10 +130,11 @@ nav button[aria-current=page]{background:var(--mat);color:var(--black)}
   </div>
   <div id="sScanV" hidden><div class="mat" style="min-height:calc(100svh - 62px)"><div class="in">
     <div class="bar"><span id="scT" aria-live="polite"></span><button data-home>取消</button></div><p id="scS"></p>
+    <div id="alt" hidden><p id="why" role="status" style="margin:14px 0 10px"></p><div class="row"><button id="pickPic">選照片</button><button id="altHand">自己填顏色</button><button id="retry">再開鏡頭</button></div></div>
     <div id="camBox"><video id="vid" playsinline muted></video><canvas id="marks" width="480" height="480"></canvas></div>
     <ol id="dots" aria-label="拍好的面"></ol>
     <div class="row"><button id="redo">重拍上一面</button><button id="shot" class="go">拍這面</button></div>
-    <input id="file" type="file" accept="image/*" capture="environment" hidden>
+    <input id="file" type="file" accept="image/*" capture="environment" hidden><input id="album" type="file" accept="image/*" hidden>
   </div></div></div>
   <div id="sFix" hidden><div class="mat" style="min-height:calc(100svh - 62px)"><div class="in">
     <div class="bar"><span>填顏色</span><button data-home>取消</button></div>
@@ -300,7 +302,7 @@ $('sRand').onclick=()=>{const s=F.scramble();open(F.runAll(C.solved,s),s.join(' 
 $('keepOn').onclick=()=>walk();
 
 // ---- 掃描與填色 ----
-const scan=scanner({vid:$('vid'),marks:$('marks'),dots:$('dots'),shot:$('shot'),redo:$('redo'),file:$('file')},{Eye,K,HEX,say:(a,b)=>{$('scT').textContent=a;$('scS').textContent=b},
+const scan=scanner({vid:$('vid'),marks:$('marks'),dots:$('dots'),shot:$('shot'),redo:$('redo'),file:$('file'),album:$('album'),pick:$('pickPic'),alt:$('alt'),why:$('why'),retry:$('retry')},{Eye,K,HEX,say:(a,b)=>{$('scT').textContent=a;$('scS').textContent=b},
   done:g=>g.ok?open(g.st,''):fix(g.st,g.q,'有些顏色對不上，看看標「？」的格子，跟手上的方塊比一比。')});
 $('sScan').onclick=()=>{view('sScanV');scan.start()};
 let fx=null;
@@ -308,7 +310,7 @@ function fix(st,q=[],t=''){fx={st:st.slice(),q:new Set(q.filter(i=>i%9!==4)),c:0
 function drawFix(){
   $('net').innerHTML=[0,1,2,3,4,5].map(f=>`<div style="grid-area:${['1/2','2/3','2/2','3/2','2/1','2/4'][f]}">${fx.st.slice(f*9,f*9+9).map((c,j)=>{const i=f*9+j,q=fx.q.has(i);return`<button data-i="${i}" ${j===4?'disabled':''} class="${q?'ask':''}" style="background:${c<0?'#6b6656':HEX[c]}" aria-label="${c<0?'還沒填':CN[c]}">${q?'？':''}</button>`}).join('')}</div>`).join('');
   $('pal').innerHTML=HEX.map((h,c)=>`<button data-c="${c}" style="background:${h}" aria-label="${CN[c]}色" aria-pressed="${c===fx.c}">${9-fx.st.filter(v=>v===c).length||'✓'}</button>`).join('')}
-$('sHand').onclick=()=>fix(C.solved.map((c,i)=>i%9===4?c:-1),[],'色塊上的數字是還差幾格。');
+$('sHand').onclick=$('altHand').onclick=()=>fix(C.solved.map((c,i)=>i%9===4?c:-1),[],'色塊上的數字是還差幾格。');
 $('net').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;fx.st[+b.dataset.i]=fx.c;fx.q.delete(+b.dataset.i);drawFix()};
 $('pal').onclick=e=>{const b=e.target.closest('button');if(b){fx.c=+b.dataset.c;drawFix()}};
 $('fixOk').onclick=()=>{
