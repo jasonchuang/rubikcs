@@ -551,6 +551,8 @@ function goCore(){
   function reader(){
     let buf=[];
     return bytes=>{
+      // 這一包本身就是完整的一則：前面沒收完的殘段不會再來了，丟掉重新開始
+      const n=bytes.length;if(bytes[0]===0x2A&&bytes[1]===n-2&&bytes[n-2]===13&&bytes[n-1]===10)buf=[];
       buf.push(...bytes);const out=[];
       while(buf.length){
         if(buf[0]!==0x2A){buf.shift();continue}
