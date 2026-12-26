@@ -27,9 +27,9 @@ function goCore(){
         const e=read(buf[2],buf.slice(3,n-1));if(e)out.push(e);buf=buf.slice(n+2)}
       return out}}
   return{ASK,reader}}
-// say(文字)：連線狀況；turn(m)：轉了一下；heard(m)：收到轉動，還沒讀到狀態時也會呼叫；ready(on)：讀到狀態或斷線
-function goLink(C,{say,turn,ready,heard}){
-  const G=goCore(),native=window.webkit?.messageHandlers?.gocube,me={can:!!(native||navigator.bluetooth),on:false,busy:false,s:null,connect,off:()=>link?.close(),solved};
+// say(文字)：連線狀況；turn(m)：轉了一下；heard(m)：收到轉動，還沒讀到狀態時也會呼叫；sync(s)：連線中讀到方塊實際的樣子；ready(on)：讀到狀態或斷線
+function goLink(C,{say,turn,ready,heard,sync}){
+  const G=goCore(),native=window.webkit?.messageHandlers?.gocube,me={can:!!(native||navigator.bluetooth),on:false,busy:false,s:null,connect,ask:()=>ask(),off:()=>link?.close(),solved};
   let link=null,feed=null,timer=0,seq=0,asked=-1,moved=false;
   const ask=()=>{asked=seq;link?.send([G.ASK.state])};
   // 還不知道方塊的樣子時，每兩秒問一次，最多四次。之後只要再轉一下就重新問
@@ -38,8 +38,8 @@ function goLink(C,{say,turn,ready,heard}){
     connected(){feed=G.reader();moved=false;asked=seq;say('連上了，正在讀取方塊…');link.send([G.ASK.quiet]);learn()},
     data(b){for(const e of feed?.(b)||[]){
       if(e.moves)for(const m of e.moves){seq++;moved=true;heard?.(m);
-        if(me.on){me.s=C.turn(me.s,m);clearTimeout(timer);timer=setTimeout(ask,1500);turn(m)}else{say('收到轉動了，正在讀取方塊的樣子…');learn(400)}}
-      else if(e.state){if(asked!==seq)continue;if(C.parse(e.state).err){if(!me.on)say('GoCube 回報的顏色對不起來。把方塊轉回完成的樣子，再按「方塊已還原」校正。');continue}clearTimeout(timer);me.s=e.state;if(!me.on){me.on=true;say('GoCube 已連線');ready(true)}}}},
+        if(me.on){me.s=C.turn(me.s,m);clearTimeout(timer);timer=setTimeout(ask,600);turn(m)}else{say('收到轉動了，正在讀取方塊的樣子…');learn(400)}}
+      else if(e.state){if(asked!==seq)continue;if(C.parse(e.state).err){if(!me.on)say('GoCube 回報的顏色對不起來。把方塊轉回完成的樣子，再按「方塊已還原」校正。');continue}clearTimeout(timer);me.s=e.state;if(!me.on){me.on=true;say('GoCube 已連線');ready(true)}else sync?.(me.s)}}},
     closed(why){clearTimeout(timer);me.on=me.busy=false;link=null;say({user:'',off:'請先打開藍牙，再連接一次。',denied:'還沒有允許使用藍牙。請到「設定」打開這個 App 的藍牙權限。',none:'找不到 GoCube。轉一下方塊讓它醒來，並關掉 GoCube 官方 App。',lost:'GoCube 斷線了。轉一下方塊讓它醒來，再連接一次。'}[why]??'連不上 GoCube，請再試一次。');ready(false)}};
   // 使用者說方塊是還原的：直接照這樣開始，讀不到狀態也能用
   function solved(){if(!link)return;link.send([G.ASK.solved]);seq++;me.s=C.solved.slice();me.on=true;say('GoCube 已連線');clearTimeout(timer);timer=setTimeout(ask,1500);ready(true)}
