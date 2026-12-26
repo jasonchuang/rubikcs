@@ -110,3 +110,26 @@ test('GoCube：解的途中漏掉轉動，會用回報的狀態補回來，後�
     tick(1500); assert.ok(r.done); assert.equal(link.s.join(), C.solved.join()); if (seen.has(1) && (seen.has(2) || seen.has(3))) mid++; w.goCube('closed', 'user'); }
   assert.ok(mid >= 9, `${mid}/12 顆在途中就認到後面的分段`);
 });
+test('分段不合理的紀錄不算：不影響平均，也不算顆數', () => {
+  const real = [[5200, 14800, 6600, 4000], [7900, 20900, 9800, 8500], [63400, 1600, 0, 0]].map(t => ({ t }));
+  assert.deepEqual(real.map(K.sane), [true, true, false]); const r = K.report(cases, blank({ solves: real })); assert.equal(r.need.solve, 1); assert.equal(r.stages[0], 6550);
+  const a = K.advise(cases, blank(), real); assert.equal(a.i, 2); assert.ok(a.todo); assert.equal(K.advise(cases, blank(), [real[2]]), null);
+  assert.ok(K.sane({ t: [4000, 15000, 0, 6000] }), 'OLL 剛好跳過是正常的');
+});
+test('下一步：依最超過的那一段和停頓選練習', () => {
+  const go = (t, p, c) => K.advise(cases, blank(), [{ t, p, c }]).todo;
+  assert.equal(go([9000, 15000, 4000, 5000]).k, 'cross'); assert.equal(go([3000, 26000, 4000, 5000], [0, 15000, 0, 0]).k, 'look');
+  assert.deepEqual(go([3000, 15000, 9000, 5000], [0, 0, 2000, 0], ['O33', null]), { k: 'fix', id: 'O33' });
+  const s = go([3000, 15000, 4000, 12000], [0, 0, 0, 9000], [null, 'PT']); assert.equal(s.k, 'see'); assert.equal(s.ids[0], 'PT'); assert.ok(s.ids.every(id => by[id].set === 'pll')); assert.equal(s.ids.length, 4);
+  assert.equal(K.advise(cases, blank(), [{ t: [3000, 14000, 4000, 5000] }]).todo, null);
+});
+test('認得出解的時候遇到哪一條 OLL 和 PLL', () => {
+  for (const c of cases) if (c.set !== 'f2l') for (const u of [[], ['U'], ['U2']]) { const v = F.runAll(C.before(c.alg).map(i => i / 9 | 0), u); assert.equal(K.find(cases, v, c.set), c.id); }
+  const s = F.runAll(C.solved, F.scramble()), x = F.solve(s, 2, 'full'), w = K.solveWatch(s, 5, 0); let r, n = 0; K.expect(x.groups.flatMap(g => g.t), x.up, x.front).forEach(e => e.need.forEach(q => { for (let j = 0; j < q.left; j++) r = w.turn(q.f * 3 + (q.dir < 0 ? 2 : 0), n += 100); }));
+  const want = [2, 3].map(st => x.groups.find(g => g.st === st && g.c)?.c || null); assert.deepEqual(r.v.map((v, i) => v ? K.find(cases, v, i ? 'pll' : 'oll') : null), want);
+});
+test('十字練習：2、3、4 塊的示範都做得到，而且是最短', () => {
+  for (let i = 0; i < 24; i++) { const n = 2 + i % 3, base = i % 6, s = F.runAll(C.solved, F.scramble()), x = K.crossTask(s, base, n); if (!x) continue;
+    assert.equal(x.ks.length, n); assert.equal(x.v[31], base); const z = F.runAll(x.v, x.path); assert.ok(K.crossDone(z, x.ks)); assert.ok(!K.crossDone(x.v, x.ks)); assert.equal(K.crossPath(x.v, x.ks).length, x.path.length);
+    const only = K.crossOnly(x.v, x.ks); assert.equal(only.filter(c => c >= 0).length, 6 + n * 2); assert.ok(K.crossDone(F.runAll(only, x.path), x.ks)); }
+});

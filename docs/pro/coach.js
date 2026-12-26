@@ -41,8 +41,10 @@ function coachCore(C,F,FL){
   // ---- 整顆的時間花在哪 ----
   // solves：{t:[十字,F2L,OLL,PLL], p:[每段停頓]（連 GoCube 才有）}
   const SHARE=[.13,.52,.15,.2],MIN={solve:3,drill:3};
+  // 分段合理才拿來分析。十字佔一半以上、F2L 幾乎沒花時間、OLL 和 PLL 都是零，多半是漏了訊號
+  const sane=x=>{const n=x.t.reduce((a,b)=>a+b,0);return x.t[0]<n*.5&&x.t[1]>n*.15&&!(x.t[2]<300&&x.t[3]<300)};
   function report(cases,S){
-    const sv=S.solves.slice(-12),k=S.mode==='two'?2:1,{my,list}=rank(cases,S),of=s=>list.filter(x=>x.c.set===s);
+    const sv=S.solves.filter(sane).slice(-12),k=S.mode==='two'?2:1,{my,list}=rank(cases,S),of=s=>list.filter(x=>x.c.set===s);
     const need={solve:Math.max(0,MIN.solve-sv.length),drill:['f2l','oll','pll'].reduce((n,s)=>n+Math.max(0,MIN.drill-of(s).length),0)};
     const stages=[0,1,2,3].map(i=>mean(sv.map(x=>x.t[i]))),total=sv.length?stages.reduce((a,b)=>a+b):null,goal=S.goal*1000;
     const o={need,stages,total,my,list,goal,want:SHARE.map(x=>x*goal),parts:null};
@@ -56,6 +58,42 @@ function coachCore(C,F,FL){
     o.parts=[part('hand',hand,.55),part('look',look,.1),part('gap',gap,.35)];o.measured=real.length>=MIN.solve;
     o.worst=o.parts.reduce((a,b)=>b.over>a.over?b:a);if(o.worst.over<=0)o.worst=null;
     o.stage=stages.map((v,i)=>({i,over:v-o.want[i]})).reduce((a,b)=>b.over>a.over?b:a).i;return o}
+
+  // ---- 解完一顆（或幾顆）之後的下一步 ----
+  // 回傳 {i 哪一段, t, want, over, stop 停著的時間（連 GoCube 才有）, id 遇到的公式, todo 要做的練習}
+  function advise(cases,S,solves){
+    const sv=solves.filter(sane);if(!sv.length)return null;const t=[0,1,2,3].map(i=>mean(sv.map(x=>x.t[i]))),want=SHARE.map(x=>x*S.goal*1000),i=[0,1,2,3].reduce((a,b)=>t[b]-want[b]>t[a]-want[a]?b:a),o={i,t:t[i],want:want[i],over:t[i]-want[i]};
+    if(o.over<=0)return{...o,todo:null};
+    const ps=sv.filter(x=>x.p);o.stop=ps.length?mean(ps.map(x=>x.p[i])):null;const set=[,'f2l','oll','pll'][i],still=o.stop!==null&&o.stop>o.t/2;
+    if(i===0)return{...o,todo:{k:'cross'}};if(i===1&&(still||o.stop===null))return{...o,todo:{k:'look'}};
+    const hit=i>1?sv.filter(x=>x.c?.[i-2]).sort((a,b)=>b.t[i]-a.t[i])[0]:null;if(hit)o.id=hit.c[i-2];
+    if(o.id&&!still)return{...o,todo:{k:'fix',id:o.id}};
+    const {list}=rank(cases,S),pool=[...list.filter(x=>x.c.set===set).map(x=>x.c.id),...cases.filter(c=>c.set===set&&!S.skip[c.id]&&!S.drills[c.id]).map(c=>[Math.random(),c.id]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])];
+    return{...o,todo:{k:'see',ids:[...new Set([...(o.id?[o.id]:[]),...pool])].slice(0,4)}}}
+  // 頂層的樣子對到哪一條公式。v 是底色朝下看到的 54 格
+  const perms=new Map(),permOf=alg=>{if(!perms.has(alg))perms.set(alg,F.runAll(C.pos.map((_,i)=>i),alg.split(' ')));return perms.get(alg)};
+  function find(cases,v,set){
+    for(const u of AUF){const s=F.runAll(v,u);for(const c of cases)if(c.set===set){const z=permOf(c.alg).map(i=>s[i]);if(ok(z,LOW)&&top(z)&&(set==='oll'||AUF.some(a=>F.done(F.runAll(z,a)))))return c.id}}return null}
+
+  // ---- 十字：只看其中幾塊 ----
+  const TOE=[28,32,34,30],RIM=[25,16,52,43],PAIR=[[5,10],[7,19],[3,37],[1,46],[32,16],[28,25],[30,43],[34,52],[23,12],[21,41],[50,39],[48,14]].flatMap(([a,b])=>[[a,b],[b,a]]),EASY=[...'URFLDB'].flatMap(f=>[f,f+"'",f+'2']),COST={U:0,R:0,F:.4,L:.3,D:.6,B:2};
+  const side=(v,k)=>v[(RIM[k]/9|0)*9+4],home=(v,k)=>v[TOE[k]]===v[31]&&v[RIM[k]]===side(v,k);
+  let go=null;                                     // 每種轉法把每一格帶到哪裡
+  const moves=()=>go||=EASY.map(t=>{const m=[];C.token(t).q.forEach((from,to)=>m[from]=to);return m});
+  // 把第 ks 塊（0 前、1 右、2 後、3 左）放好的最短轉法
+  function crossPath(v,ks){
+    const M=moves(),p0=ks.map(k=>PAIR.find(([a,b])=>v[a]===v[31]&&v[b]===side(v,k))[0]),key=p=>p.reduce((n,x)=>n*54+x,0),end=key(ks.map(k=>TOE[k])),from=new Map([[key(p0),null]]);let l=[p0];
+    if(key(p0)===end)return[];
+    for(;;){const next=[];for(const p of l){const kp=key(p);for(let i=0;i<18;i++){const q=p.map(x=>M[i][x]),kq=key(q);if(from.has(kq))continue;from.set(kq,[kp,i]);if(kq===end){const o=[];for(let k=kq;from.get(k);k=from.get(k)[0])o.unshift(EASY[from.get(k)[1]]);return o}next.push(q)}}l=next}}
+  // 出一題：選最好下手的 n 塊和拿法。回傳 {v, front, ks, path}；已經都好了就是 null
+  function crossTask(s,base,n){
+    if(n===4){const r=F.solve(s,base,'full');return r.groups[0]?.st===0?{v:r.start,front:r.front,ks:[0,1,2,3],path:r.groups[0].t}:null}
+    let best=null;for(let f=0;f<6;f++)if(f%3!==base%3){const v=C.hold((base+3)%6,f).ix.map(i=>s[i]);
+      for(let b=1;b<16;b++){const ks=[0,1,2,3].filter(k=>b>>k&1);if(ks.length!==n)continue;const path=crossPath(v,ks);if(!path.length)continue;const c=(path.length<2?9:path.length)+path.reduce((a,t)=>a+COST[t[0]],0)*.3;if(!best||c<best.c)best={v,front:f,ks,path,c}}}
+    return best}
+  // 只留下中心和要看的那幾塊的顏色，其他變成 -1
+  const crossOnly=(v,ks)=>{const keep=new Set([4,13,22,31,40,49]);for(const k of ks){const [a,b]=PAIR.find(([a,b])=>v[a]===v[31]&&v[b]===side(v,k));keep.add(a);keep.add(b)}return v.map((c,i)=>keep.has(i)?c:-1)};
+  const crossDone=(v,ks)=>ks.every(k=>home(v,k));
 
   // ---- 今天練什麼 ----
   function plan(cases,S){
@@ -101,9 +139,9 @@ function coachCore(C,F,FL){
   const PAUSE=500,CROSS=[28,25,30,43,34,52,32,16];
   function stageOf(s,base){const v=C.hold((base+3)%6,(base+1)%6).ix.map(i=>s[i]);return!ok(v,CROSS)?0:!ok(v,LOW)?1:!top(v)?2:F.done(v)?4:3}
   function solveLog(state,base,t0){
-    let s=state,last=t0;const at=[null,null,null,null],p=[0,0,0,0];let now=0,n=0;
-    const check=()=>{const k=stageOf(s,base);for(let i=now;i<k;i++)at[i]=last;now=Math.max(now,k);
-      return{stage:now,done:k===4,t:at.map((v,i)=>v===null?null:v-(i?at[i-1]:t0)),p:p.slice(),n}};
+    let s=state,last=t0;const at=[null,null,null,null],p=[0,0,0,0],view=[null,null];let now=0,n=0;
+    const check=()=>{const k=stageOf(s,base);for(let i=now;i<k;i++)at[i]=last;if(k>now&&(k===2||k===3))view[k-2]=C.hold((base+3)%6,(base+1)%6).ix.map(i=>s[i]);now=Math.max(now,k);
+      return{stage:now,done:k===4,t:at.map((v,i)=>v===null?null:v-(i?at[i-1]:t0)),p:p.slice(),v:view.slice(),n}};
     // sync：方塊回報的實際樣子。漏掉幾下轉動時靠它補回來，時間算到最後一次轉動
     return{turn(m,t){const g=t-last;if(g>PAUSE)p[now]+=g-PAUSE/2;last=t;n++;s=C.turn(s,m);return check()},sync(real){s=real;return check()}}}
   // 不一定用設定的底色解，所以六種底色一起看，取最早完成前兩層的那一種
@@ -111,4 +149,4 @@ function coachCore(C,F,FL){
     const l=[base,...[0,1,2,3,4,5].filter(b=>b!==base)].map(b=>solveLog(state,b,t0));
     const best=rs=>rs.reduce((a,b)=>b.stage>a.stage||b.done&&b.t[0]+b.t[1]<a.t[0]+a.t[1]?b:a);
     return{turn:(m,t)=>best(l.map(x=>x.turn(m,t))),sync:real=>best(l.map(x=>x.sync(real)))}}
-  return{mean,median,count,clean,own,one,rank,stall,report,plan,round,expect,tracker,gaps,stageOf,solveLog,solveWatch,SHARE}}
+  return{mean,median,count,clean,own,one,rank,stall,report,plan,round,expect,tracker,gaps,stageOf,solveLog,solveWatch,SHARE,sane,advise,find,crossTask,crossPath,crossOnly,crossDone,home}}
