@@ -50,10 +50,13 @@ final class RubikUITests: XCTestCase {
         button(startingWith: "幫我解開").tap()
         XCTAssertTrue(button("自己點顏色").waitForExistence(timeout: slow))
         button("自己點顏色").tap()
+        // 按鈕的位置會跟著變；模擬器很慢，等畫面停下來再按，才不會按到舊的位置
+        sleep(3)
         button("隨機範例").tap()
+        sleep(3)
         button("算出解法").tap()
         XCTAssertTrue(button("下一步").waitForExistence(timeout: slow), "沒有算出解法")
-        // 換畫面時會捲回最上面；模擬器很慢，等畫面停下來再按，才不會按到舊的位置
+        // 換畫面時會捲回最上面，也要等
         sleep(5)
         button("下一步").tap()
         XCTAssertTrue(text(startingWith: "第 1 / ").waitForExistence(timeout: slow))
