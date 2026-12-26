@@ -38,6 +38,9 @@ fieldset{border:0;padding:0;margin-bottom:16px}legend{padding:0;font-weight:700;
 .top .pad.held{background:#0b2272}.top .pad.live{background:var(--hot);color:#11131a}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 16px}.two b{display:block;font:700 46px/1 var(--num)}
 .tok{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.tok button,.tok span{font:700 25px/1 var(--num);min-width:46px;min-height:46px;padding:4px 8px;display:grid;place-items:center;border-radius:6px}.top .tok button{background:var(--deep)}.tok .in2{box-shadow:inset 0 -5px var(--sky)}.top .tok .bad,.tok .bad{background:var(--hot);color:#11131a}.tok .at{outline:3px solid #fff}
+/* 每一步的手和手指 */
+.tok.fin{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}.tok.fin>*{position:relative;padding:8px 2px 6px;gap:3px;min-height:76px;align-content:center;border-radius:6px;background:var(--soft)}.top .tok.fin>*{background:var(--deep)}.tok.fin small{font:700 13px/1.25 "Noto Sans TC","PingFang TC",system-ui,sans-serif}.tok.fin .L{box-shadow:inset 6px 0 var(--sky)}.tok.fin .R{box-shadow:inset -6px 0 var(--sky)}.low .tok.fin .L{box-shadow:inset 6px 0 var(--blue)}.low .tok.fin .R{box-shadow:inset -6px 0 var(--blue)}.tok.fin>.bad,.top .tok.fin>.bad{background:var(--hot);color:#11131a}
+#hands{display:grid;grid-template-columns:76px minmax(0,1fr) 76px;gap:10px;align-items:center;min-height:92px;margin-bottom:8px;text-align:center}#hands svg{width:76px;height:84px;display:block}#hands path,#hands rect{fill:var(--deep);stroke:#dfe8ff;stroke-width:1.5}#hands .on{fill:var(--hot);stroke:#fff}
 /* 修手順 */
 canvas.cube{display:block;width:100%;height:min(52vw,28svh,240px);cursor:grab}
 #lane{position:relative;height:116px;margin:6px calc(50% - 50vw) 10px;overflow:hidden;background:var(--deep)}#tape{position:absolute;left:104px;top:0;height:100%;transition:transform .15s ease-out}#tape b{position:absolute;width:54px;height:48px;display:grid;place-items:center;border-radius:6px;font:700 30px/1 var(--num);background:#fff;color:#11131a}#tape .L{top:6px}#tape .R{top:62px}#tape .X{top:34px;background:var(--sky)}#tape .bad{background:var(--hot)}#tape .past{opacity:.35}#tape u{position:absolute;top:0;bottom:0;width:3px;background:var(--sky)}#lane em{position:absolute;left:0;z-index:2;width:64px;height:58px;display:grid;place-items:center;background:var(--deep);font-style:normal;font-weight:700;font-size:15px}#lane .now{position:absolute;left:100px;width:62px;top:0;bottom:0;border-inline:2px solid var(--sky)}
@@ -79,7 +82,7 @@ canvas.cube{display:block;width:100%;height:min(52vw,28svh,240px);cursor:grab}
   <div id="dRun"><div id="pic"></div><button id="dPad" class="pad"></button><button id="dNo" class="wide" style="margin-top:8px" hidden>忘了這條</button></div>
   <div id="dRes" hidden>
     <h1 id="rT" style="margin-bottom:12px"></h1><div class="two" id="rN"></div>
-    <p>手有卡住嗎？點卡住的那一步。</p><div class="tok" id="rTok"></div><p id="rWhy" class="sub" style="min-height:52px;margin-bottom:12px"></p>
+    <p>每一步用的手指在這裡。手有卡住的話，點那一步。</p><div class="tok fin" id="rTok"></div><p id="rWhy" class="sub" style="min-height:52px;margin-bottom:12px"></p>
     <div class="row"><button id="rRe">轉錯了，重來</button><button id="rOk" class="go">下一條</button></div><button id="rOwn" class="wide" style="margin-top:8px">我用的不是這條</button>
   </div>
 </div></div></section>
@@ -89,14 +92,15 @@ canvas.cube{display:block;width:100%;height:min(52vw,28svh,240px);cursor:grab}
     <div class="bar"><span id="fT"></span><button data-go="home">回今天</button></div>
     <canvas class="cube" id="fc" role="img" aria-label="手順示範，可拖曳換角度"></canvas>
     <div id="lane" aria-hidden="true"><div class="now"></div><em style="top:0">左手</em><em style="top:58px">右手</em><div id="tape"></div></div>
-    <p id="tNow"></p>
+    <div id="hands"><div id="hL"></div><p id="tNow"></p><div id="hR"></div></div>
     <div class="row pick" id="part" style="margin-bottom:8px"><button data-v="1">只練卡住的幾步</button><button data-v="">整條</button></div>
     <div class="row"><button id="fStep">慢慢看一步</button><button id="fGo" class="go"></button></div>
     <div class="row" id="fRate" style="margin-top:8px" hidden><button id="fSlow">會停頓，慢一點</button><button id="fFast" class="go">不停頓，快一點</button></div>
     <div class="tempo"><button id="bDn" aria-label="慢一點">−</button><span>一分鐘 <b id="bpm"></b> 步</span><button id="bUp" aria-label="快一點">＋</button></div>
   </div></div>
   <div class="low"><div class="in">
-    <div id="fCase"><h2>你會卡在哪一步</h2><p class="sub">點一下就改成那一步，練習會跟著換。</p><div class="tok" id="fTok"></div></div>
+    <div id="fCase"><h2>你會卡在哪一步</h2><p class="sub">點一下就改成那一步，練習會跟著換。</p></div>
+    <h2 id="fingH" hidden>每一步用哪根手指</h2><div class="tok fin" id="fTok"></div><p id="fGrip" class="sub" style="margin-bottom:14px"></p>
     <div class="note" id="fWhy"></div>
     <div id="fSet"><h2>先把方塊準備好</h2><p class="sub">從還原的方塊開始，底色朝下，照這串轉。跟完節拍，方塊會剛好還原。</p><div class="tok" id="fSetT"></div></div>
     <button id="fTest" class="go wide" style="margin-bottom:8px">練好了，重新量三次</button><button id="fDone" class="go wide" style="margin-bottom:8px">這項練完了</button><button id="fNew" class="wide">換一個接法</button>
@@ -255,7 +259,18 @@ $('rOk').onclick=()=>{di++;di>=dq.length?over():ask()};
 $('rRe').onclick=()=>{const id=dq[di];S.drills[id]?.pop();if(!S.drills[id]?.length)delete S.drills[id];keep();ask()};
 $('rOwn').onclick=()=>{const id=dq[di];S.drills[id]?.pop();if(!S.drills[id]?.length)delete S.drills[id];keep();openFix(id);$('ownT').scrollIntoView({block:'center'});$('ownT').focus()};
 // 公式每一步都可以點，標成會卡的地方
-function toks(el,c,m){const s=K.stall(c,S,m),t=c.alg.split(' ');$(el).innerHTML=t.map((x,i)=>`<button data-i="${i}" class="${s&&s.by!=='guess'&&s.i===i?'bad':''}" ${s?.i===i&&s.by!=='guess'?'aria-pressed="true"':''}>${pretty(x)}</button>`).join('')}
+function toks(el,c,m){const s=K.stall(c,S,m),t=c.alg.split(' ');$(el).innerHTML=FL.hands(t).map((x,i)=>{const on=s&&s.by!=='guess'&&s.i===i;return`<button data-i="${i}" class="${x.hand}${on?' bad':''}" aria-pressed="${!!on}">${finger(x)}</button>`}).join('')}
+// 一步的標籤：代號、哪隻手、哪根手指
+const finger=x=>`${pretty(x.t)}<small>${x.hand==='X'?'兩手一起':`${HN[x.hand]}<br>${x.how}`}</small>`;
+// 起手的握法和每一次換握
+function grips(h){const f=h.find(x=>x.hand==='R'),l=h.map((x,i)=>x.swap?`第 ${i+1} 步 ${pretty(x.t)} 之前，${HN[x.swap]}換成${FL.GRIP[x.w]}`:'').filter(Boolean);
+  return`${f&&!f.swap?`起手右手${FL.GRIP[f.w]}。`:''}${l.length?`要換握 ${l.length} 次：${l.join('；')}。`:'中間不用換握。'}這是常見的轉法，不順的地方可以換手指。`}
+// 手的圖：從手背看，亮出這一步要用的手指；用手腕轉時亮手掌
+function handPic(side,x){
+  const mine=x&&(x.hand===side||x.hand==='X'),h=mine?x.how:'',on=k=>mine&&(k==='palm'?h==='手腕'||x.hand==='X':h.includes(k))?' class="on"':'';
+  // 右手：食指在左、小指在右；左手左右相反
+  const F=[['食指',17,8,38],['中指',31,2,44],['無名指',45,7,39],['小指',59,18,28]];
+  return`<svg viewBox="0 0 76 84" role="img" aria-label="${side==='R'?'右手':'左手'}${mine?h:'不動'}"><g${side==='L'?' transform="translate(76 0) scale(-1 1)"':''}>${F.map(([k,x,y,l])=>`<rect${on(k)} x="${x}" y="${y}" width="12" height="${l}" rx="6"/>`).join('')}<path d="M17 58L5 45a5.5 5.5 0 0 1 8-7l10 10z"/><path${on('palm')} d="M17 44h54v18q0 19-20 19H37q-20 0-20-19z"/></g></svg>`}
 const mOf=id=>K.one(S.drills[id],CASE[id].alg,S.cal);
 $('rTok').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=dq[di];mark(id,+b.dataset.i);toks('rTok',CASE[id],mOf(id));$('rWhy').textContent=why(CASE[id],mOf(id))};
 function mark(id,i){if(S.stall[id]===i)delete S.stall[id];else S.stall[id]=i;keep()}
@@ -283,11 +298,12 @@ function setBit(){
   halt();const c=CASE[fx.id],m=mOf(fx.id),s=K.stall(c,S,m),t=fx.full,all=FL.hands(t),st=C.before(c.alg).map(i=>i/9|0);
   let a=0,b=t.length;if(!s||t.length<6)fx.bit=false;if(fx.bit){a=Math.max(0,s.i-2);b=Math.min(t.length,s.i+3)}
   Object.assign(fx,{a,tokens:t.slice(a,b),steps:all.slice(a,b),start:F.runAll(st,t.slice(0,a)),bad:s?s.i-a:-1,key:fx.id,reps:fx.bit?8:3});
-  $('part').hidden=!s||t.length<6;$('fCase').hidden=$('fOwn').hidden=$('fTest').hidden=false;$('fSet').hidden=$('fNew').hidden=$('fDone').hidden=true;toks('fTok',c,m);$('fWhy').textContent=why(c,m);drawFix()}
+  $('part').hidden=!s||t.length<6;$('fingH').hidden=true;$('fCase').hidden=$('fOwn').hidden=$('fTest').hidden=false;$('fSet').hidden=$('fNew').hidden=$('fDone').hidden=true;toks('fTok',c,m);$('fGrip').textContent=grips(all);$('fWhy').textContent=why(c,m);drawFix()}
 function openLink(ids){
   show('fix');const auf=[[],['U'],['U2'],["U'"]];let x;for(let i=0;i<30;i++){x=FL.link(ids.map(i=>CASE[i]),[[],auf[Math.random()*4|0]]);if(FL.whole(x))break}
   fx={ids,tokens:x.tokens,steps:x.steps,start:x.start,seam:x.part.indexOf(1),bad:x.part.indexOf(1),key:ids[1],reps:1,a:0};const s=FL.seam(x,1),z=s?.swap,at=fx.seam;
   $('fT').textContent=ids.map(i=>CASE[i].name).join(' 接 ');$('part').hidden=$('fCase').hidden=$('fOwn').hidden=$('fTest').hidden=true;$('fSet').hidden=$('fNew').hidden=$('fDone').hidden=false;$('fDone').textContent='這項練完了';
+  $('fingH').hidden=false;$('fTok').innerHTML=x.steps.map((s,i)=>`<span class="${s.hand}${i===fx.bad?' bad':''}">${finger(s)}</span>`).join('');$('fGrip').textContent=grips(x.steps);
   $('fSetT').innerHTML=x.setup.map(t=>`<span>${pretty(t)}</span>`).join('');
   $('fWhy').innerHTML=`<p><b>手</b>　${tip(x.steps,at)}${z&&!x.steps[at].swap?`${HN[z.hand==='右手'?'R':'L']}在 ${pretty(z.before)} 之前要換成「${z.grip}」。`:''}</p><p style="margin-top:6px"><b>眼睛</b>　${CASE[ids[0]].set==='f2l'?'最後一組快放好時就看頂面的圖案，不要等放完。':'最後幾步就看側面，先找有沒有同色的兩個角。'}</p>`;drawFix()}
 const bpmNow=()=>S.bpm[fx.key]||clamp(Math.round((K.rank(mine(),S).my||2)*60*.7/10)*10,40,300);
@@ -295,8 +311,8 @@ function drawFix(){
   P.load(face(fx.start),fx.tokens);fx.n=0;$('part').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.v===!!fx.bit));
   $('tape').innerHTML=fx.steps.map((s,i)=>`<b class="${s.hand}${i===fx.bad?' bad':''}" style="left:${i*STEP}px">${pretty(s.t)}</b>`).join('')+(fx.seam>0?`<u style="left:${fx.seam*STEP-5}px"></u>`:'');$('fRate').hidden=true;drawBeat()}
 function drawBeat(){
-  const k=P.k,i=Math.max(0,k-1),s=fx.steps[i],nx=fx.steps[k];$('tape').style.transform=`translateX(${-i*STEP}px)`;$('tape').querySelectorAll('b').forEach((b,j)=>b.classList.toggle('past',j<k-1));
-  $('tNow').textContent=!k?(fx.bit?`把這 ${fx.tokens.length} 步連著轉 ${fx.reps} 次，中間不停。方塊不用先擺好。`:fx.ids?'先照下面準備好方塊，再跟節拍轉完。':`整條轉 ${fx.reps} 次，快慢要一樣。`):`${HN[s.hand]}${s.hand==='X'||s.how==='手腕'?'轉':s.how+'撥'} ${pretty(s.t)}${nx?.swap?`，接著${HN[nx.swap]}換握`:''}`;
+  const k=P.k,i=Math.max(0,k-1),s=fx.steps[i],nx=fx.steps[k];for(const h of['L','R'])$('h'+h).innerHTML=handPic(h,s);$('tape').style.transform=`translateX(${-i*STEP}px)`;$('tape').querySelectorAll('b').forEach((b,j)=>b.classList.toggle('past',j<k-1));
+  $('tNow').textContent=!k?(fx.bit?`把這 ${fx.tokens.length} 步連著轉 ${fx.reps} 次，中間不停。方塊不用先擺好。`:fx.ids?'先照下面準備好方塊，再跟節拍轉完。':`整條轉 ${fx.reps} 次，快慢要一樣。`):`${pretty(s.t)}：${s.hand==='X'?'兩手一起轉':HN[s.hand]+(s.how==='手腕'?'手腕轉':s.how+'撥')}${nx?.swap?`，接著${HN[nx.swap]}換握`:''}`;
   $('fGo').textContent=beating?`停止（第 ${fx.n+1} / ${fx.reps} 次）`:'跟節拍開始';$('fStep').disabled=beating;$('bpm').textContent=bpmNow()}
 function startFix(){
   halt();fx.n=0;P.go(0);$('fRate').hidden=true;let rest=0;
@@ -309,7 +325,7 @@ $('fGo').onclick=()=>{if(beating){halt();drawBeat()}else startFix()};$('fStep').
 const tempo=d=>{S.bpm[fx.key]=clamp(bpmNow()+d,30,400);keep();drawBeat()};
 $('bDn').onclick=()=>tempo(-10);$('bUp').onclick=()=>tempo(10);$('fSlow').onclick=()=>{tempo(-10);startFix()};$('fFast').onclick=()=>{tempo(10);startFix()};
 $('part').onclick=e=>{const b=e.target.closest('button');if(b){fx.bit=!!b.dataset.v;setBit()}};
-$('fTok').onclick=e=>{const b=e.target.closest('button');if(b){mark(fx.id,+b.dataset.i);fx.bit=true;setBit()}};
+$('fTok').onclick=e=>{const b=e.target.closest('button');if(b&&fx.id){mark(fx.id,+b.dataset.i);fx.bit=true;setBit()}};
 $('fTest').onclick=()=>{const id=fx.id;if(job?.k!=='fix'||job.id!==id)job=S.today?.list.find(x=>x.k==='fix'&&x.id===id&&!x.did)||null;startRound([id,id,id])};
 $('fNew').onclick=()=>openLink(fx.ids);$('fDone').onclick=()=>{did();show('home')};
 function change(id,alg){if(alg===RAWID[id].alg)delete S.alg[id];else S.alg[id]=alg;delete S.drills[id];delete S.stall[id];load();keep();openFix(id)}
