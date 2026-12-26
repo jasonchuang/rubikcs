@@ -115,12 +115,15 @@ final class RubikUITests: XCTestCase {
         button("開鏡頭掃描").tap()
 
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        if alert.waitForExistence(timeout: 8) {
+        // 鏡頭一開，模擬器就慢到連查詢畫面都會逾時，所以先等再查一次，不要一直反覆查
+        sleep(15)
+        if alert.exists {
             snap("4-permission")
             alert.buttons.element(boundBy: alert.buttons.count - 1).tap()
         }
         let opened = button("拍下").waitForExistence(timeout: slow)
-        sleep(1)
+        // 等即時畫面播出來；影片要留在頁面裡，不能變成全螢幕
+        sleep(10)
         snap("5-camera")
         XCTAssertTrue(opened, "鏡頭沒有打開")
         button("取消").tap()
