@@ -14,7 +14,7 @@ function scanner(el,{Eye,K,HEX,say,done}){
     const d=sx.getImageData(0,0,SEE,SEE).data,rgb=[];let rough=0;
     for(let i=0;i<9;i++){const ch=[[],[],[]];for(let y=-24;y<=24;y+=3)for(let x=-24;x<=24;x+=3){const p=(((i/3|0)*100+50+y)*SEE+i%3*100+50+x)*4;ch.forEach((a,c)=>a.push(d[p+c]))}
       ch.forEach(a=>{a.sort((p,q)=>p-q);if(i!==4)rough=Math.max(rough,a[a.length*.85|0]-a[a.length*.15|0])});rgb.push(ch.map(a=>a[a.length>>1]))}
-    return{found,box,rgb,rough,dark:rgb.every(c=>Math.max(...c)<=45),cls:rgb.map(c=>Eye.nearest(c,REF).c)}}
+    return{found,grid:found&&K.seams(d)>8,box,rgb,rough,dark:rgb.every(c=>Math.max(...c)<=45),cls:rgb.map(c=>Eye.nearest(c,REF).c)}}
   function mark(r){
     mx.clearRect(0,0,MW,MW);const {x,y,size}=r.box,u=size*MW/3,X=(x-size/2)*MW,Y=(y-size/2)*MW;
     mx.lineWidth=6;mx.strokeStyle=r.found?'#ffd500':'#fff';mx.setLineDash(r.found?[]:[18,14]);mx.strokeRect(X,Y,size*MW,size*MW);mx.setLineDash([]);
@@ -26,7 +26,7 @@ function scanner(el,{Eye,K,HEX,say,done}){
     const got=shots;close();say('六面都拍好了','正在拼起來。');setTimeout(()=>done(K.join(got)),50)}
   function tick(){
     const v=el.vid;if(!live||document.hidden||!v.videoWidth||Date.now()<live.rest)return;
-    const r=peek(v,v.videoWidth,v.videoHeight);mark(r);const good=r.found&&r.rough<44&&r.rgb.every(c=>Math.max(...c)>45),old=good&&seen(r.rgb),key=r.cls.join();
+    const r=peek(v,v.videoWidth,v.videoHeight);mark(r);const good=r.grid&&r.rough<44&&r.rgb.every(c=>Math.max(...c)>45),old=good&&seen(r.rgb),key=r.cls.join();
     live.same=good&&!old&&key===live.key?live.same+1:0;live.key=key;if(old&&++live.old===10)say(`${shots.length+1}／6　這一面拍過了`,NEXT[shots.length]+'。');if(!old&&live.old){live.old=0;ask()}
     if(live.same>=3)take(r.rgb)}
   function stop(){if(live){clearInterval(live.timer);live.stream.getTracks().forEach(t=>t.stop());live=null}el.vid.srcObject=null}
