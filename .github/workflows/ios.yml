@@ -17,6 +17,7 @@ jobs:
       matrix:
         include:
           - {scheme: 懶人版, product: Easy, id: io.github.jasonchuang.rubikcs.easy, start: easy/index.html}
+          - {scheme: 突破40秒, product: Pro, id: io.github.jasonchuang.rubikcs.pro, start: pro/index.html}
           - {scheme: 完整版, product: Rubik, id: io.github.jasonchuang.rubikcs, start: index.html}
     name: ${{ matrix.scheme }}
     defaults:

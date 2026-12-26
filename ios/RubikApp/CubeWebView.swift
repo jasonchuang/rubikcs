@@ -43,7 +43,7 @@ struct CubeWebView: UIViewRepresentable {
     /// 完整版裡的小學生版沒有回首頁的連結，App 又沒有瀏覽器的上一頁，所以補一個。
     private static let bridge = """
     (() => {
-      const alone = \(BundledSite.isEasy);
+      const start = '\(BundledSite.home.path())';
       const send = m => webkit.messageHandlers.app.postMessage(m);
       const watch = (id, f) => {
         const e = document.getElementById(id);
@@ -68,7 +68,7 @@ struct CubeWebView: UIViewRepresentable {
       watch('camMsg', denied);
       watch('chkS', denied);
       watch('why', denied);
-      const row = !alone && location.pathname.startsWith('/easy/') && document.querySelector('#home .mid');
+      const row = start !== '/easy/index.html' && location.pathname.startsWith('/easy/') && document.querySelector('#home .mid');
       if (row) {
         const b = document.createElement('button');
         b.className = 'small';
@@ -76,6 +76,8 @@ struct CubeWebView: UIViewRepresentable {
         b.onclick = () => { location.href = '../index.html'; };
         row.append(b);
       }
+      // 「突破 40 秒」是獨立的 App，不需要通往中學生版的連結
+      if (start === '/pro/index.html') document.getElementById('back')?.remove();
     })();
     """
 

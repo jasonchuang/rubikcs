@@ -12,7 +12,10 @@ struct RubikApp: App {
             } else {
                 ZStack {
                     // 上方接網頁的藍底，下方接網頁的面板底色
-                    VStack(spacing: 0) { Color("Stage"); Color("Panel") }.ignoresSafeArea()
+                    VStack(spacing: 0) {
+                        Color(BundledSite.isPro ? "Cobalt" : "Stage")
+                        Color(BundledSite.isPro ? "Paper" : "Panel")
+                    }.ignoresSafeArea()
                     CubeWebView().ignoresSafeArea(.container, edges: .bottom)
                 }
             }

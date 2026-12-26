@@ -29,6 +29,7 @@
 			exceptions = (
 				A0C0BE000000000000000007,
 				A0C0BE000000000000000037,
+				A0C0BE000000000000000067,
 			);
 			path = RubikApp;
 			sourceTree = "<group>";
@@ -44,6 +45,7 @@
 				A0C0BE000000000000000008,
 				A0C0BE000000000000000009,
 				A0C0BE000000000000000039,
+				A0C0BE000000000000000069,
 				A0C0BE000000000000000003,
 				A0C0BE00000000000000000B,
 			);
@@ -55,7 +57,9 @@
 				A0C0BE000000000000000005,
 				A0C0BE000000000000000006,
 				A0C0BE000000000000000035,
+				A0C0BE000000000000000065,
 				A0C0BE000000000000000036,
+				A0C0BE000000000000000066,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -137,6 +141,9 @@
 					A0C0BE000000000000000041 = {
 						TestTargetID = A0C0BE000000000000000040;
 					};
+					A0C0BE000000000000000071 = {
+						TestTargetID = A0C0BE000000000000000070;
+					};
 				};
 			};
 			buildConfigurationList = A0C0BE000000000000000013;
@@ -154,9 +161,11 @@
 			projectRoot = "";
 			targets = (
 				A0C0BE000000000000000040,
+				A0C0BE000000000000000070,
 				A0C0BE000000000000000010,
 				A0C0BE000000000000000011,
 				A0C0BE000000000000000041,
+				A0C0BE000000000000000071,
 			);
 		};
 		A0C0BE00000000000000001E /* Debug */ = {
@@ -481,6 +490,189 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = Easy;
+			};
+			name = Release;
+		};
+		A0C0BE000000000000000062 /* docs in Resources */ = {isa = PBXBuildFile; fileRef = A0C0BE000000000000000003 /* docs */; };
+		A0C0BE000000000000000064 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A0C0BE000000000000000001;
+			proxyType = 1;
+			remoteGlobalIDString = A0C0BE000000000000000070;
+			remoteInfo = Pro;
+		};
+		A0C0BE000000000000000065 /* Pro.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pro.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A0C0BE000000000000000066 /* ProUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ProUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A0C0BE000000000000000067 = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A0C0BE000000000000000070;
+		};
+		A0C0BE000000000000000069 /* ProUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ProUITests;
+			sourceTree = "<group>";
+		};
+		A0C0BE00000000000000006C = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A0C0BE00000000000000006D = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A0C0BE000000000000000062,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A0C0BE00000000000000006E = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A0C0BE000000000000000070 /* Pro */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A0C0BE000000000000000074;
+			buildPhases = (
+				A0C0BE00000000000000006C,
+				A0C0BE00000000000000006D,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A0C0BE000000000000000008,
+			);
+			name = Pro;
+			productName = Pro;
+			productReference = A0C0BE000000000000000065;
+			productType = "com.apple.product-type.application";
+		};
+		A0C0BE000000000000000071 /* ProUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A0C0BE000000000000000075;
+			buildPhases = (
+				A0C0BE00000000000000006E,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A0C0BE000000000000000072,
+			);
+			fileSystemSynchronizedGroups = (
+				A0C0BE000000000000000069,
+			);
+			name = ProUITests;
+			productName = ProUITests;
+			productReference = A0C0BE000000000000000066;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		A0C0BE000000000000000072 = {
+			isa = PBXTargetDependency;
+			target = A0C0BE000000000000000070;
+			targetProxy = A0C0BE000000000000000064;
+		};
+		A0C0BE000000000000000074 /* Pro */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A0C0BE000000000000000080,
+				A0C0BE000000000000000081,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A0C0BE000000000000000075 /* ProUITests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A0C0BE000000000000000082,
+				A0C0BE000000000000000083,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A0C0BE000000000000000080 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconPro;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = RubikApp/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "突破 40 秒";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.puzzle-games";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "連接你的 GoCube，自動記錄每一步的時間和停頓。";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LAUNCH_COLOR = Cobalt;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.jasonchuang.rubikcs.pro;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				START_PAGE = "pro/index.html";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A0C0BE000000000000000081 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconPro;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = RubikApp/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "突破 40 秒";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.puzzle-games";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "連接你的 GoCube，自動記錄每一步的時間和停頓。";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LAUNCH_COLOR = Cobalt;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.jasonchuang.rubikcs.pro;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				START_PAGE = "pro/index.html";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A0C0BE000000000000000082 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.jasonchuang.rubikcs.pro.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Pro;
+			};
+			name = Debug;
+		};
+		A0C0BE000000000000000083 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.jasonchuang.rubikcs.pro.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Pro;
 			};
 			name = Release;
 		};
