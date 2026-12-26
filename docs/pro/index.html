@@ -67,7 +67,7 @@ canvas.cube{display:block;width:100%;height:min(52vw,28svh,240px);cursor:grab}
   </div></div>
   <div class="low"><div class="in">
     <h2 id="todoH"></h2><ol id="todo"></ol><button id="again" class="wide">照最新結果重新排</button>
-    <div id="stW"><h2>四段各花幾秒</h2><div id="stages"></div><p class="sub">黑線是你目標裡這一段該有的時間，比例是我抓的，不是官方標準。</p></div>
+    <div id="stW"><h2>四段各花幾秒</h2><div id="stages"></div><p class="sub">直線是你目標裡這一段該有的時間，比例是我抓的，不是官方標準。</p></div>
     <div id="goW"><h2>GoCube</h2><p id="goS" class="sub" role="status" style="margin-bottom:10px"></p><button id="goNext" class="go wide" style="margin-bottom:8px" data-go="time" hidden>到「整顆計時」開始量</button><div class="row" id="goB"><button id="goOn">連接 GoCube</button><button id="goSet" hidden>方塊已還原，校正</button><button id="goOff" hidden>中斷</button></div></div>
     <h2>設定</h2>
     <fieldset><legend>目標</legend><div class="row pick" id="goals"><button data-v="35">35 秒</button><button data-v="30">30 秒</button><button data-v="25">25 秒</button><button data-v="20">20 秒</button></div></fieldset>
@@ -206,6 +206,8 @@ function newDay(){S.today={day:day(),list:K.plan(mine(),S)};keep()}
 function drawHome(){
   const r=rep(),old=S.today&&S.today.list.some(x=>x.k==='check'||x.k==='solve'&&x.n!==3||x.k==='solve'&&S.today.list.length<3);
   if(!S.today||S.today.day!==day()||old&&!r.need.solve&&!r.need.drill)newDay();
+  // 量弱點的階段：還差幾顆直接看紀錄，從哪裡開始解的都算
+  if(r.need.solve||r.need.drill){const x=S.today.list.find(x=>x.k==='solve');if(x){x.left=r.need.solve;x.did=!x.left}else if(r.need.solve)S.today.list.push({k:'solve',n:3,left:r.need.solve});keep()}
   $('hGoal').textContent=S.goal;
   const T=r.total&&sec(r.total),W={hand:['手轉得太慢','手順確實是主要問題。先修最卡的公式，再練銜接。'],look:['看圖想太久','公式會轉，但看到圖案要想一下。先練限時認圖。'],gap:['停頓太多','公式本身轉得不差，時間花在公式之間和 F2L 找塊。光練單條公式幫助不大，要練銜接。']};
   $('verdict').textContent=r.parts?(r.worst?`${T} 秒裡，最該先改的是${W[r.worst.id][0]}`:`平均 ${T} 秒，已經到目標了`):T?`平均 ${T} 秒，再量幾次就知道卡在哪`:'先找出你的秒數花在哪裡';
@@ -213,7 +215,7 @@ function drawHome(){
   $('band').innerHTML=r.parts?r.parts.map(p=>`<div class="${p.id}" style="flex:${Math.max(p.ms/r.total,.16)}"><span>${PARTN[p.id]}</span><b>${sec(p.ms)}</b><span>目標 ${sec(p.want)}</span></div>`).join(''):`<div class="none"><span>手在轉、認圖案、停頓</span><b>？</b><span>${[r.need.drill?`還差 ${r.need.drill} 條公式`:'',r.need.solve?`還差 ${r.need.solve} 顆`:''].filter(Boolean).join('、')}</span></div>`;
   $('todoH').textContent=r.parts?'今天練這些':'先做這兩件事';if(!r.parts&&S.today.list.length===1)$('todoH').textContent='先做這件事';
   const kase=id=>CASE[id].name;
-  $('todo').innerHTML=S.today.list.map((x,i)=>{const [a,b,p]=x.k==='fix'?[`修 ${kase(x.id)} 的手順`,fixNote(x.id),pic(CASE[x.id])]:x.k==='link'?[`${x.ids.map(kase).join(' 接 ')}`,'你最慢的兩條接在一起，練到中間不停。',pic(CASE[x.ids[1]])]:x.k==='check'?[NAME.check,'九條公式，看到圖就轉。約 3 分鐘。','<i>9</i>']:x.k==='see'?[NAME.see,`${x.ids.length} 個你想最久的圖案，看到就轉。`,pic(CASE[x.ids[0]])]:x.k==='solve'?[NAME.solve,`解 ${x.n} 顆，每做完一段按一下。`,`<i>${x.n}</i>`]:x.k==='look'?[NAME.look,`一分鐘 ${S.look} 下，練到不停頓。`,`<i>${S.look}</i>`]:[NAME.cross,'15 秒內想好整個十字，再看答案。','<i>15</i>'];
+  $('todo').innerHTML=S.today.list.map((x,i)=>{const [a,b,p]=x.k==='fix'?[`修 ${kase(x.id)} 的手順`,fixNote(x.id),pic(CASE[x.id])]:x.k==='link'?[`${x.ids.map(kase).join(' 接 ')}`,'你最慢的兩條接在一起，練到中間不停。',pic(CASE[x.ids[1]])]:x.k==='check'?[NAME.check,'九條公式，看到圖就轉。約 3 分鐘。','<i>9</i>']:x.k==='see'?[NAME.see,`${x.ids.length} 個你想最久的圖案，看到就轉。`,pic(CASE[x.ids[0]])]:x.k==='solve'?[NAME.solve,x.did?'量完了。':`${(x.left??x.n)<3?'再':''}解 ${x.left??x.n} 顆，${go.on?'GoCube 會自動分段。':'每做完一段按一下。'}`,`<i>${x.did?'✓':x.left??x.n}</i>`]:x.k==='look'?[NAME.look,`一分鐘 ${S.look} 下，練到不停頓。`,`<i>${S.look}</i>`]:[NAME.cross,'15 秒內想好整個十字，再看答案。','<i>15</i>'];
     return`<li><button data-i="${i}" class="${x.did?'did':''}">${p}<span><b>${a}</b><span>${b}</span></span><em>${x.did?'完成':'開始'}</em></button></li>`}).join('');
   $('again').hidden=!r.parts;$('stW').hidden=!r.total;
   if(r.total){const m=Math.max(...r.stages,...r.want)*1.05;$('stages').innerHTML=['十字','F2L','OLL','PLL'].map((n,i)=>`<div class="st"><strong>${n}</strong><div><i class="${r.stages[i]>r.want[i]?'over':''}" style="width:${r.stages[i]/m*100}%"></i><u style="left:${r.want[i]/m*100}%"></u></div><span><b>${sec(r.stages[i])}</b> / ${sec(r.want[i])}</span></div>`).join('')}
@@ -341,14 +343,17 @@ $('sets').onclick=e=>{const b=e.target.closest('button');if(b){set=b.dataset.v;d
 $('aGo').onclick=()=>{job=null;startRound(K.round(mine(),S))};
 
 // ---- 整顆分段計時 ----
-const SG=['十字','F2L','OLL','PLL'];let scr=F.scramble(),ts='idle',t0=0,sp=[],hT=0,raf=0,sl=null,quiet=0;
+const SG=['十字','F2L','OLL','PLL'];let goal='',scr=F.scramble(),ts='idle',t0=0,sp=[],hT=0,raf=0,sl=null,quiet=0;
 function idle(){ts='idle';clearTimeout(hT);cancelAnimationFrame(raf);document.body.classList.remove('run');$('tPad').className='pad';sl=null;go.watch=false}
 function drawTime(){
-  idle();$('scr').textContent=pretty(scr.join(' '));const n=job?.k==='solve'?job.left:0;
+  idle();$('scr').textContent=pretty(scr.join(' '));goal=F.runAll(C.solved,scr).join();const n=job?.k==='solve'?job.left:0;
   if(go.on)drawPadT();else $('tPad').innerHTML='按住，變暗再放開<small>放開就開始，每做完一段按一下</small>'+(go.can?'<small>GoCube 還沒連上，不會自動停。到「今天」最下面連接</small>':'')+(n?`<small>還有 ${n} 顆</small>`:'');
-  $('tHow').textContent=go.on?`GoCube 會自己記下${CN[S.base]}色朝下的十字、F2L、OLL、PLL 各花多久，還有每次停頓。`:`底色用${CN[S.base]}色。做完十字按一下，F2L 完成按一下，頂面同色按一下，全部還原再按一下。每按一次大約多花半秒，總秒數會比平常慢一點，看的是比例。跳過的那段連按兩下。`;
+  $('tHow').textContent=go.on?`照題目打亂，轉完會自動準備好，再轉第一下才開始計時。GoCube 會自己記下${CN[S.base]}色朝下的十字、F2L、OLL、PLL 各花多久，還有每次停頓。`:`底色用${CN[S.base]}色。做完十字按一下，F2L 完成按一下，頂面同色按一下，全部還原再按一下。每按一次大約多花半秒，總秒數會比平常慢一點，看的是比例。跳過的那段連按兩下。`;
   $('log').innerHTML=S.solves.length?S.solves.map((x,i)=>[x,i]).slice(-20).reverse().map(([x,i])=>`<li><b>${sec(x.t.reduce((a,b)=>a+b,0),2)}</b><span class="sub">${x.t.map((v,j)=>`${SG[j]} ${sec(v)}`).join('、')}</span><button data-i="${i}" aria-label="刪除這一筆">刪除</button></li>`).join(''):'<li style="display:block" class="sub">解完一顆就會出現在這裡。</li>'}
-function drawPadT(){$('tPad').innerHTML=`打亂好了，按這裡<small>再轉第一下就開始計時，會自動分段</small>${heardN?`<small>已收到 ${heardN} 下，剛才是${heardT}</small>`:''}`}
+function arm(){idle();ts='arm';$('tPad').className='pad held';$('tPad').innerHTML='打亂好了，開始觀察<small>轉第一下就開始計時</small>'}
+// 方塊剛好是題目打亂後的樣子：準備好。太早按、把打亂算進時間的話，也在這裡重來
+const mixed=()=>go.s.join()===goal&&(arm(),true);
+function drawPadT(){$('tPad').innerHTML=`照上面打亂，完成會自動準備<small>自己亂轉的話，打亂完再按這裡</small>${heardN?`<small>已收到 ${heardN} 下，剛才是${heardT}</small>`:''}`}
 $('log').onclick=e=>{const b=e.target.closest('button');if(b){S.solves.splice(+b.dataset.i,1);keep();drawTime()}};
 function run(t){ts='run';t0=t;sp=[];document.body.classList.add('run');$('tPad').className='pad live';const f=()=>{if(ts!=='run')return;const now=sl?sl.now:sp.length;$('tPad').innerHTML=`<b>${sec(performance.now()-t0)}</b>${SG[now]}${sl?'<small>還原會自動停，沒停就按一下</small>':`<small>${SG[now]} 做完就按</small>`}`;raf=requestAnimationFrame(f)};f()}
 // 連著 GoCube 卻沒自動停：按一下先問方塊現在的樣子，還原了就停；再按一次就直接結束
@@ -358,10 +363,10 @@ function stopCube(t){
   if(t-sl.tap<400)return;
   const ms=sl.tap-t0;go.solved();noParts(ms)}
 function noParts(ms){quiet=Date.now()+600;scr=F.scramble();drawTime();toast(`${sec(ms,2)} 秒。GoCube 漏了幾下轉動，這顆分不出四段，所以沒有記錄`)}
-function finish(t,p){quiet=Date.now()+600;S.solves.push({t:t.map(Math.round),...(p?{p:p.map(Math.round)}:{}),at:Date.now()});S.solves=S.solves.slice(-200);scr=F.scramble();if(job?.k==='solve'&&--job.left<=0){did();keep();show('home');toast('量完了');return}keep();drawTime();toast(`${sec(t.reduce((a,b)=>a+b,0),2)} 秒，記好了`)}
+function finish(t,p){quiet=Date.now()+600;S.solves.push({t:t.map(Math.round),...(p?{p:p.map(Math.round)}:{}),at:Date.now()});S.solves=S.solves.slice(-200);scr=F.scramble();const x=S.today?.day===day()&&S.today.list.find(x=>x.k==='solve'&&!x.did);if(x&&(x.left=(x.left??x.n)-1)<=0){x.did=true;job=null;keep();show('home');toast('量完了');return}keep();drawTime();toast(`${sec(t.reduce((a,b)=>a+b,0),2)} 秒，記好了`)}
 pads('tPad',t=>{if(Date.now()<quiet)return;
   if(ts==='run'){if(sl){stopCube(t);return}sp.push(t);if(sp.length===4)finish(sp.map((v,i)=>v-(i?sp[i-1]:t0)))}
-  else if(go.on){if(F.done(go.s)){toast('方塊還是還原的，先打亂');return}ts='arm';$('tPad').className='pad held';$('tPad').innerHTML='觀察<small>轉第一下就開始</small>'}
+  else if(go.on){if(F.done(go.s)){toast('方塊還是還原的，先打亂');return}arm()}
   else if(ts==='idle'){ts='hold';hT=setTimeout(()=>{ts='set';$('tPad').className='pad held';$('tPad').innerHTML='放開就開始'},350)}},
   (t,bad)=>{if(ts==='set'&&!bad)run(t);else if(ts==='hold'||ts==='set')drawTime()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&page==='time'&&ts!=='idle')drawTime()});
@@ -391,14 +396,14 @@ function follow(m,t){
   let r=ftrk.k.feed(m,t);if(r.lost){const mid=P.k>0;ftrk={k:K.tracker(fx.tokens),x:fx.tokens};P.go(0);r=ftrk.k.feed(m,t);if(r.lost){ftrk=null;drawBeat();$('tNow').textContent=mid?'這步和公式不同，從頭再來一次。':`先轉 ${pretty(fx.tokens[0])}，畫面會跟著你走。`;return}}
   if(r.at===P.k+1)P.next(null,120);else if(r.at!==P.k)P.go(r.at);drawBeat();
   if(r.done){ftrk.end=true;const g=K.gaps(r.t);let b=1;g.forEach((v,i)=>{if(i&&v>g[b])b=i});$('tNow').textContent=g.length>1?`${sec(r.t.at(-1)-r.t[0],2)} 秒做完，${pretty(fx.tokens[b])} 前停最久（${sec(g[b],2)} 秒）。再轉一次就重新開始。`:'做完了。'}}
-const go=goLink(C,{heard:m=>{heardN++;heardT=`${CN[m/3|0]}色面${m%3===2?'逆':'順'}時針`;if(page==='home')drawGo();if(page==='time'&&ts==='idle'&&go.on)drawPadT()},say:t=>{goT=t;drawGo();if(page!=='home'&&t)toast(t)},ready:on=>{if(!on)heardN=0;ftrk=null;drawGo();if(page==='time')drawTime();if(page==='drill'&&['idle','wait','see','do'].includes(ds))ask()},
+const go=goLink(C,{heard:m=>{heardN++;heardT=`${CN[m/3|0]}色面${m%3===2?'逆':'順'}時針`;if(page==='home')drawGo();if(page==='time'&&ts==='idle'&&go.on)drawPadT()},say:t=>{goT=t;drawGo();if(page!=='home'&&t)toast(t)},ready:on=>{if(!on)heardN=0;ftrk=null;if(page==='home')drawHome();else drawGo();if(page==='time')drawTime();if(page==='drill'&&['idle','wait','see','do'].includes(ds))ask()},
   turn:m=>{const t=performance.now();if(page==='fix')follow(m,t);
     if(page==='drill'&&trk&&(ds==='see'||ds==='do')){if(ds==='see')doing(t);const r=trk.feed(m,t);if(r.lost){trk=null;$('dPad').innerHTML='和設定的公式不同<small>轉完按這裡，或按下面重來</small>'}else if(r.done)end(t,K.gaps(r.t))}
-    if(page==='time'){if(ts==='arm'){sl=K.solveWatch(C.turn(go.s,(m/3|0)*3+2-m%3),S.base,t);go.watch=true;run(t)}if(ts==='run'&&sl){const r=sl.turn(m,t);took(r)}}},
-  sync:(s,lost)=>{if(page==='time'&&ts==='run'&&sl){sl.lost=sl.lost||lost;took(sl.sync(s))}}});
+    if(page==='time'&&!mixed()){if(ts==='arm'){sl=K.solveWatch(C.turn(go.s,(m/3|0)*3+2-m%3),S.base,t);go.watch=true;run(t)}if(ts==='run'&&sl){const r=sl.turn(m,t);took(r)}}},
+  sync:(s,lost)=>{if(page==='time'&&lost&&mixed())return;if(page==='time'&&ts==='run'&&sl){sl.lost=sl.lost||lost;took(sl.sync(s))}}});
 // 漏過轉動，又一次跳過兩段以上：中間的分段時間不準，不能拿來分析
 function took(r){if(sl.lost&&r.stage-(sl.last?.stage||0)>1)sl.bad=true;if(r.done&&sl.bad){noParts(r.t.reduce((a,b)=>a+b,0));return}sl.now=Math.min(3,r.stage);sl.last=r;if(r.done)finish(r.t,r.p)}
-function drawGo(){$('goNext').hidden=!go.on;$('goS').textContent=goT?goT+(heardN?`${/[。…]$/.test(goT)?'':'。'}收到 ${heardN} 下，剛才是${heardT}。`:go.on?'。轉一下方塊，這裡會顯示收到什麼。':'')+(go.on?'下一步：按下面的按鈕，先打亂，按一下計時區，再開始解。':''):(go.can?'連上之後，每一步停多久都會自動記錄，不用自己按。還沒用真的 GoCube 測過。':'iPhone 的瀏覽器不能連藍牙方塊，要用 App。電腦或 Android 可以用 Chrome 連。沒連也能用，自己按就好。');$('goB').hidden=!go.can;$('goOn').hidden=go.on;$('goOn').disabled=go.busy&&!go.on;$('goSet').hidden=$('goOff').hidden=!go.busy}
+function drawGo(){$('goNext').hidden=!go.on;$('goS').textContent=goT?goT+(heardN?`${/[。…]$/.test(goT)?'':'。'}收到 ${heardN} 下，剛才是${heardT}。`:go.on?'。轉一下方塊，這裡會顯示收到什麼。':'')+(go.on?'下一步：按下面的按鈕，照題目打亂，再開始解。':''):(go.can?'連上之後，每一步停多久都會自動記錄，不用自己按。還沒用真的 GoCube 測過。':'iPhone 的瀏覽器不能連藍牙方塊，要用 App。電腦或 Android 可以用 Chrome 連。沒連也能用，自己按就好。');$('goB').hidden=!go.can;$('goOn').hidden=go.on;$('goOn').disabled=go.busy&&!go.on;$('goSet').hidden=$('goOff').hidden=!go.busy}
 $('goOn').onclick=()=>{go.connect();drawGo()};$('goOff').onclick=()=>go.off();$('goSet').onclick=()=>go.solved();
 
 show('home');
