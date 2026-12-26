@@ -102,6 +102,13 @@ function coachCore(C,F,FL){
   function stageOf(s,base){const v=C.hold((base+3)%6,(base+1)%6).ix.map(i=>s[i]);return!ok(v,CROSS)?0:!ok(v,LOW)?1:!top(v)?2:F.done(v)?4:3}
   function solveLog(state,base,t0){
     let s=state,last=t0;const at=[null,null,null,null],p=[0,0,0,0];let now=0,n=0;
-    return{turn(m,t){const g=t-last;if(g>PAUSE)p[now]+=g-PAUSE/2;last=t;n++;s=C.turn(s,m);const k=stageOf(s,base);for(let i=now;i<k;i++)at[i]=t;now=Math.max(now,k);
-      return{stage:now,done:k===4,t:at.map((v,i)=>v===null?null:v-(i?at[i-1]:t0)),p:p.slice(),n}}}}
-  return{mean,median,count,clean,own,one,rank,stall,report,plan,round,expect,tracker,gaps,stageOf,solveLog,SHARE}}
+    const check=()=>{const k=stageOf(s,base);for(let i=now;i<k;i++)at[i]=last;now=Math.max(now,k);
+      return{stage:now,done:k===4,t:at.map((v,i)=>v===null?null:v-(i?at[i-1]:t0)),p:p.slice(),n}};
+    // sync：方塊回報的實際樣子。漏掉幾下轉動時靠它補回來，時間算到最後一次轉動
+    return{turn(m,t){const g=t-last;if(g>PAUSE)p[now]+=g-PAUSE/2;last=t;n++;s=C.turn(s,m);return check()},sync(real){s=real;return check()}}}
+  // 不一定用設定的底色解，所以六種底色一起看，取最早完成前兩層的那一種
+  function solveWatch(state,base,t0){
+    const l=[base,...[0,1,2,3,4,5].filter(b=>b!==base)].map(b=>solveLog(state,b,t0));
+    const best=rs=>rs.reduce((a,b)=>b.stage>a.stage||b.done&&b.t[0]+b.t[1]<a.t[0]+a.t[1]?b:a);
+    return{turn:(m,t)=>best(l.map(x=>x.turn(m,t))),sync:real=>best(l.map(x=>x.sync(real)))}}
+  return{mean,median,count,clean,own,one,rank,stall,report,plan,round,expect,tracker,gaps,stageOf,solveLog,solveWatch,SHARE}}

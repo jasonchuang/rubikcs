@@ -86,3 +86,14 @@ test('GoCube：還沒讀到狀態就轉，會再問一次，讀到後開始計�
 test('GoCube：一直讀不到狀態，按「方塊已還原」也能用', () => {
   const g = cube(), h = hook(); h.link.solved(); assert.equal(h.link.on, true); h.w.goCube('data', g.move(8)); assert.deepEqual(h.turns, [8]); h.w.goCube('closed', 'user'); assert.equal(h.link.on, false);
 });
+test('GoCube：漏掉轉動時，方塊回報還原就停，時間算到最後一次轉動', () => {
+  const s = F.runAll(C.solved, F.scramble()), x = F.solve(s, 5, 'full'), w = K.solveWatch(s, 5, 0);
+  const ms = K.expect(x.groups.flatMap(g => g.t), x.up, x.front).flatMap(e => e.need.flatMap(n => Array(n.left).fill(n.f * 3 + (n.dir < 0 ? 2 : 0))));
+  let r, now = 0; ms.forEach((m, i) => { now += 100; if (i !== 5) r = w.turn(m, now); }); assert.equal(r.done, false);
+  r = w.sync(C.solved); assert.ok(r.done); assert.equal(r.t.reduce((a, b) => a + b), now);
+});
+test('GoCube：用別的底色解，四段照樣分得出來', () => {
+  for (let b = 0; b < 6; b++) { const s = F.runAll(C.solved, F.scramble()), x = F.solve(s, b, 'full'), w = K.solveWatch(s, 5, 0), one = K.solveLog(s, b, 0); let now = 0, r, o;
+    K.expect(x.groups.flatMap(g => g.t), x.up, x.front).forEach(e => e.need.forEach(n => { for (let j = 0; j < n.left; j++) { const m = n.f * 3 + (n.dir < 0 ? 2 : 0); now += 100; r = w.turn(m, now); o = one.turn(m, now); } }));
+    assert.ok(r.done); assert.deepEqual(r.t, o.t); }
+});
