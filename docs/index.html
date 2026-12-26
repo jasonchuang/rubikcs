@@ -46,7 +46,7 @@ button.go{background:var(--go);color:#10131c;font-weight:900}
 .big{width:100%;min-height:54px;font-size:18px}
 canvas{display:block;width:100%;touch-action:none;cursor:grab}#cv{height:min(80vw,330px)}
 #pv{width:min(100%,318px);aspect-ratio:1;margin:0 auto 10px;border-radius:14px;background:#10131c}
-.tip{background:#0000003d;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:15px}#vid{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none}#vid[hidden]{display:block!important}
+.tip{background:#0000003d;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:15px}#eyeBox{position:relative;width:min(100%,318px,46svh);aspect-ratio:1;margin:0 auto 10px;border-radius:14px;overflow:hidden;background:#10131c}#eyeBox *{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #shot p{text-align:center;margin-bottom:10px;min-height:48px}
 #shot label{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-bottom:12px}
 #zoom{width:100%;height:44px;margin:0;accent-color:var(--go)}
@@ -109,12 +109,12 @@ ol.list b{font-weight:900}ol.list button[aria-current=true]{background:var(--go)
     <div id="shot" hidden>
       <p class="hold" id="shotHold" style="min-height:0;margin-bottom:8px"></p>
       <canvas id="pv" role="img" aria-label="照片與九宮格"></canvas>
+      <div id="eyeBox" hidden><video id="vid" playsinline muted></video><canvas id="mk" width="480" height="480" role="img" aria-label="鏡頭畫面與九宮格"></canvas></div>
       <p id="shotMsg" role="status"></p>
       <label for="zoom" id="zoomL">縮放<input id="zoom" type="range" min="-100" max="100" value="0"></label>
       <div class="row"><button id="shotNo">取消</button><button id="shotRe">重拍</button><button id="shotOk" class="go">用這張</button></div>
     </div>
     <input id="fileAlb" type="file" accept="image/*" hidden>
-    <video id="vid" playsinline muted hidden></video>
     <div id="chk" hidden>
       <p class="hold" id="chkT"></p>
       <div class="pair" id="pair"></div>
@@ -160,7 +160,7 @@ ol.list b{font-weight:900}ol.list button[aria-current=true]{background:var(--go)
     <button id="resume" style="width:100%;margin-bottom:8px">回到剛才的步驟</button>
     <button id="solve" class="go big full">算出解法</button>
     <div class="row" style="margin-top:8px"><button id="demo">隨機範例</button><button id="clear" class="full">全部清空</button><button id="byHand">自己點顏色</button></div>
-    <p class="note">最快的方法是按「開鏡頭掃描」，把方塊對準白框，認到就會自動換下一面。不能開鏡頭時，改按「拍照或選照片」，六面各拍一張。認錯的格子，先選顏色再點它就能改。照片只在你的手機上計算，不會上傳。大方塊四周的色條是相鄰面的中心顏色，拿方塊時對齊它，方向就不會錯。適用白對黃、綠對藍、紅對橘的標準配色。</p>
+    <p class="note">最快的方法是按「開鏡頭掃描」，把方塊拿到鏡頭前，認到就會自動換下一面，不用對得很準。不能開鏡頭時，改按「拍照或選照片」，六面各拍一張。認錯的格子，先選顏色再點它就能改。照片只在你的手機上計算，不會上傳。大方塊四周的色條是相鄰面的中心顏色，拿方塊時對齊它，方向就不會錯。適用白對黃、綠對藍、紅對橘的標準配色。</p>
   </div>
   <div id="stepBot" hidden>
     <button id="check"></button>
@@ -618,36 +618,33 @@ let img=null,chk=null,tr=null,own=0,shown=new Set(),V=null,k0=1,got=[],live=null
 const place=(c,w)=>{c.setTransform(1,0,0,1,0,0);c.fillStyle='#10131c';c.fillRect(0,0,w,w);c.translate(w/2,w/2);c.rotate(V.r);c.scale(V.k*w/PW,V.k*w/PW);c.translate(-V.x,-V.y);c.drawImage(img,0,0);c.setTransform(1,0,0,1,0,0)};
 // 每格取中央一塊的中位數，避開反光和商標
 function sample(){
-  const d=px.getImageData(0,0,PW,PW).data,u=PW*GRID/3,o=PW*(1-GRID)/2,out=[];let rough=0;
+  const d=px.getImageData(0,0,PW,PW).data,u=PW*GRID/3,o=PW*(1-GRID)/2,out=[];
   for(let i=0;i<9;i++){const X=o+u*(i%3+.5),Y=o+u*((i/3|0)+.5),ch=[[],[],[]];
     for(let y=-u*.27;y<=u*.27;y+=4)for(let x=-u*.27;x<=u*.27;x+=4){const p=(Math.round(Y+y)*PW+Math.round(X+x))*4;ch.forEach((a,c)=>a.push(d[p+c]))}
-    ch.forEach(a=>{a.sort((p,q)=>p-q);rough=Math.max(rough,a[a.length*.85|0]-a[a.length*.15|0])});out.push(ch.map(a=>a[a.length>>1]))}
-  if(live)live.rough=rough;
+    ch.forEach(a=>a.sort((p,q)=>p-q));out.push(ch.map(a=>a[a.length>>1]))}
   return out}
 // 這張照片要拍哪一面：cells 是照片由左到右、由上到下對應的貼紙
 const target=()=>chk?chk.list[chk.i]:{face:S.face,top:near(S.face)[0],cells:cellsOf(S.face)};
 function drawShot(){
-  if(!img)return;
+  if(!img||live)return;
   place(px,PW);got=sample();
   const u=PW*GRID/3,o=PW*(1-GRID)/2,raw=S.raw.slice(),T=target();got.forEach((c,i)=>raw[T.cells[i]]=c);
-  const R=chk?Eye.learned(S.raw,S.st,T.face,got[4]):Eye.refs(raw),seenAll=[];
+  const R=chk?Eye.learned(S.raw,S.st,T.face,got[4]):Eye.refs(raw);
   $('shotHold').textContent=`${CN[T.face]}色中心朝自己，${CN[T.top]}色在上方`;
   px.fillStyle='#0008';px.fillRect(0,0,PW,o);px.fillRect(0,PW-o,PW,o);px.fillRect(0,o,o,PW-2*o);px.fillRect(PW-o,o,o,PW-2*o);
   px.lineWidth=6;px.strokeStyle='#fff';px.beginPath();for(let i=0;i<=3;i++){px.moveTo(o+u*i,o);px.lineTo(o+u*i,PW-o);px.moveTo(o,o+u*i);px.lineTo(PW-o,o+u*i)}px.stroke();
-  got.forEach((c,i)=>{const X=o+u*(i%3+.5),Y=o+u*((i/3|0)+.5),v=i===4?T.face:Eye.nearest(c,R).c;seenAll.push(v);if(live&&Date.now()<live.rest)return;px.beginPath();px.arc(X,Y,30,0,7);px.fillStyle=HEX[v];px.fill();px.strokeStyle='#10131c';px.stroke();px.fillStyle='#10131c';px.font='900 34px "Noto Sans TC","PingFang TC",sans-serif';px.textAlign='center';px.textBaseline='middle';px.fillText(CN[v],X,Y+2)});
+  got.forEach((c,i)=>{const X=o+u*(i%3+.5),Y=o+u*((i/3|0)+.5),v=i===4?T.face:Eye.nearest(c,R).c;px.beginPath();px.arc(X,Y,30,0,7);px.fillStyle=HEX[v];px.fill();px.strokeStyle='#10131c';px.stroke();px.fillStyle='#10131c';px.font='900 34px "Noto Sans TC","PingFang TC",sans-serif';px.textAlign='center';px.textBaseline='middle';px.fillText(CN[v],X,Y+2)});
   px.fillStyle='#fff';px.font='900 30px "Noto Sans TC","PingFang TC",sans-serif';px.fillText(`這邊是${CN[T.top]}色那一側`,PW/2,o/2);
   const seen=Eye.nearest(got[4],Eye.refs(none())).c;
-  $('zoomL').hidden=!!live;$('shotRe').textContent=live?'重掃上一面':'重選';$('shotOk').textContent=live?'拍下':'用這張';
-  if(live){live.seen=seenAll;live.mid=seen;return}
   $('shotRe').disabled=false;
   $('shotMsg').textContent=seen!==T.face?`中心看起來是${CN[seen]}色，這一面應該是${CN[T.face]}色中心。確認有沒有拍錯面。`:'拖曳照片，讓格子對齊白線。圓點是認到的顏色。';
 }
 // 依目前狀態決定顯示哪一塊
 function layout(){
   const m=S.mode,p=!!img,c=!!chk;
-  $('inputTop').hidden=$('inputBot').hidden=m!=='input'||p;$('shot').hidden=!p;$('chk').hidden=!c||p;
+  $('inputTop').hidden=$('inputBot').hidden=m!=='input'||p;$('shot').hidden=!p;$('pv').hidden=!!live;$('eyeBox').hidden=!live;$('zoomL').hidden=!!live;$('shotRe').textContent=live?'重掃上一面':'重選';$('shotOk').textContent=live?'拍下':'用這張';$('chk').hidden=!c||p;
   $('cubeTop').hidden=m==='input'||p||c;$('homeTop').hidden=m!=='home';$('stepTop').hidden=m!=='steps';$('stepBot').hidden=m!=='steps'||p||c;$('trTop').hidden=$('trBot').hidden=m!=='train';$('algTop').hidden=$('algBot').hidden=m!=='algs';$('playBot').hidden=$('playNote').hidden=m!=='play';$('grip').hidden=p||c||m==='home'}
-function closeShot(){if(live){live.stream.getTracks().forEach(t=>t.stop());clearInterval(live.timer);$('vid').srcObject=null;live=null}img=null;layout()}
+function closeShot(){if(live){live.stream.getTracks().forEach(t=>t.stop());clearTimeout(live.timer);$('vid').srcObject=null;live=null}img=null;layout()}
 // ---- 開著鏡頭掃描 ----
 let camOff=false;
 function camFail(e){
@@ -657,30 +654,73 @@ async function scan(){
   if(live||busy)return;busy=true;
   try{
     if(!navigator.mediaDevices?.getUserMedia)throw{name:'NotAllowedError'};
-    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false}),v=$('vid');
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:960}},audio:false}),v=$('vid');
     if(S.mode!=='input'&&!chk){stream.getTracks().forEach(t=>t.stop());return}
-    live={stream,timer:0,same:0,last:'',rest:0,n:0};v.srcObject=stream;await v.play();
+    live={stream,timer:0,same:0,last:null,runs:[],rest:0,n:0};img=v;layout();v.srcObject=stream;await v.play();
     if(!live)return;
-    const m=Math.min(v.videoWidth,v.videoHeight);img=v;V={x:v.videoWidth/2,y:v.videoHeight/2,k:PW/m,r:0};k0=V.k;$('zoom').value=0;$('camMsg').hidden=true;$('cam').className='go';$('album').className='';camOff=false;
-    layout();scrollTo(0,0);watch();talk($('shotHold').textContent,true);live.timer=setInterval(watch,140);
+    $('camMsg').hidden=true;$('cam').className='go';$('album').className='';camOff=false;
+    scrollTo(0,0);watch();talk($('shotHold').textContent,true);
     stream.getVideoTracks()[0].onended=()=>{if(live)closeShot()};
   }catch(e){if(live)closeShot();camFail(e)}finally{busy=false}}
-// 每隔一下看一次畫面：中心顏色正確、每格顏色均勻、連續幾次結果相同，就自動拍下
+// 一秒看約十次：在小圖裡找方塊，只切出那一塊來量顏色。方塊不必對得很準，也不必填滿白框
+const canvas=n=>{const c=document.createElement('canvas');c.width=c.height=n;return c.getContext('2d',{willReadFrequently:true})};
+const SEE=300,LOW=90,GUIDE={x:.5,y:.5,size:.7},see=canvas(SEE),low=canvas(LOW),mk=$('mk').getContext('2d'),MK=480;
+// 切好的 300x300 畫面裡，九格之間的 12 段格線看得到幾段。白牆、桌面和文字只會有零星幾段，
+// 真的方塊即使整面同色，格子之間也有縫。d 是 RGBA
+function seams(d){
+  const at=(x,y,c)=>d[(y*300+x)*4+c];let n=0;
+  for(const up of[0,1])for(const q of[100,200])for(const m of[50,150,250]){
+    // 沿著這段格線取平均，得到橫越它的顏色變化
+    const line=[];for(let k=-34;k<=34;k++)line.push([0,1,2].map(c=>{let s=0;for(let t=-24;t<=24;t+=2)s+=up?at(q+k,m+t,c):at(m+t,q+k,c);return s/25}));
+    const mean=(a,b)=>[0,1,2].map(c=>line.slice(a,b).reduce((s,v)=>s+v[c],0)/(b-a)),A=mean(0,10),B=mean(59,69);
+    const step=Math.max(...A.map((v,c)=>Math.abs(v-B[c])));
+    const dip=Math.max(...line.slice(16,53).map((v,k)=>Math.max(...v.map((e,c)=>Math.min(A[c],B[c])-e))));   // 比兩邊都暗，才是縫
+    if(dip>9||step>45)n++}
+  return n}
+// 亮度拉齊後的 Lab，用來比兩個中心是不是同一個顏色
+const tint=c=>{const m=Math.max(...c,1),l=c.map(v=>{v=v/m*.86;return v>.04045?((v+.055)/1.055)**2.4:v/12.92}),f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,x=f((.4124*l[0]+.3576*l[1]+.1805*l[2])/.9505),y=f(.2126*l[0]+.7152*l[1]+.0722*l[2]),z=f((.0193*l[0]+.1192*l[1]+.9505*l[2])/1.089);return[116*y,500*(x-y),200*(y-z)]};
+const alike=(a,b)=>{const q=tint(b);return Math.hypot(...tint(a).map((v,i)=>v-q[i]))<12};
+const TWIN=[3,4,-1,0,1,-1];   // 暖光下容易看錯的顏色：白和黃、紅和橘
+function peek(v){
+  const w=v.videoWidth,h=v.videoHeight,m=Math.min(w,h),ox=(w-m)/2,oy=(h-m)/2;low.drawImage(v,ox,oy,m,m,0,0,LOW,LOW);
+  const cut=b=>{see.fillStyle='#000';see.fillRect(0,0,SEE,SEE);see.drawImage(v,ox+(b.x-b.size/2)*m,oy+(b.y-b.size/2)*m,b.size*m,b.size*m,0,0,SEE,SEE);return see.getImageData(0,0,SEE,SEE).data};
+  const b=Eye.locate(low.getImageData(0,0,LOW,LOW).data,LOW,LOW);let box=b&&b.size>LOW*.34?{x:b.x/LOW,y:b.y/LOW,size:b.size/LOW}:null,d=box&&cut(box);
+  const found=!!d&&seams(d)>8;if(!found){box=GUIDE;d=cut(box)}
+  const rgb=[];let rough=0;
+  for(let i=0;i<9;i++){const ch=[[],[],[]];
+    for(let y=-24;y<=24;y+=3)for(let x=-24;x<=24;x+=3){const p=(((i/3|0)*100+50+y)*SEE+i%3*100+50+x)*4;ch.forEach((a,c)=>a.push(d[p+c]))}
+    ch.forEach(a=>{a.sort((p,q)=>p-q);if(i!==4)rough=Math.max(rough,a[a.length*.85|0]-a[a.length*.15|0])});rgb.push(ch.map(a=>a[a.length>>1]))}   // 中心常有商標，不算進去
+  return{found,box,rgb,rough,dark:rgb.some(c=>Math.max(...c)<46)}}
+function mark(r,cls,T){
+  mk.clearRect(0,0,MK,MK);mk.textAlign='center';mk.textBaseline='middle';
+  if(r){const {x,y,size}=r.box,z=size*MK,u=z/3,X=x*MK-z/2,Y=y*MK-z/2;
+    mk.lineWidth=6;mk.strokeStyle=r.found?'#ffd61f':'#fff';mk.setLineDash(r.found?[]:[20,14]);mk.strokeRect(X,Y,z,z);mk.setLineDash([]);
+    if(r.found)cls.forEach((c,i)=>{const a=X+u*(i%3+.5),b=Y+u*((i/3|0)+.5);mk.beginPath();mk.arc(a,b,u*.2,0,7);mk.fillStyle=HEX[c];mk.fill();mk.lineWidth=4;mk.strokeStyle='#10131c';mk.stroke()})}
+  mk.fillStyle='#10131c';mk.fillRect(0,0,MK,44);mk.fillStyle=HEX[T.top];mk.fillRect(0,0,MK,40);mk.fillStyle='#10131c';mk.font='900 24px "Noto Sans TC","PingFang TC",sans-serif';mk.fillText(`這邊是${CN[T.top]}色那一側`,MK/2,21)}
 function watch(){
-  if(!live||document.hidden)return;
-  if($('vid').videoWidth&&Math.abs(V.x*2-$('vid').videoWidth)>1){V.x=$('vid').videoWidth/2;V.y=$('vid').videoHeight/2}   // 手機轉向
-  drawShot();const T=target(),c=live.seen,k=c.join(),now=Date.now();
-  if(now<live.rest){$('shotMsg').textContent=`認到了！接著把${CN[T.face]}色中心朝自己，${CN[T.top]}色在上方。`;live.same=0;return}
-  const flat=live.rough<34,mid=live.mid===T.face,many=new Set(c).size>1;
-  live.same=flat&&mid&&many&&k===live.last?live.same+1:0;live.last=k;
-  $('shotMsg').textContent=mid&&flat?(many?'拿穩，正在認顏色…':'對準了就按「拍下」。'):`把${CN[T.face]}色中心那一面對準白框，靠近到填滿九格。`;
-  if(live.same>=5)accept()}
-const again=t=>{if(live){live.same=0;live.last='';live.rest=Date.now()+1500;live.n++;$('shotRe').disabled=false}};
+  if(!live)return;clearTimeout(live.timer);live.timer=setTimeout(watch,100);
+  const v=$('vid'),T=target(),l=live,now=Date.now(),msg=t=>{if($('shotMsg').textContent!==t)$('shotMsg').textContent=t};
+  $('shotHold').textContent=`${CN[T.face]}色中心朝自己，${CN[T.top]}色在上方`;
+  if(document.hidden||!v.videoWidth)return;
+  if(now<l.rest){mark(null,null,T);msg(`認到了！接著把${CN[T.face]}色中心朝自己，${CN[T.top]}色在上方。`);return}
+  const r=peek(v);got=r.rgb;
+  // 先用已拍過的面當標準色，暖光下紅和橘才分得開
+  const raw=S.raw.slice(),R0=chk?Eye.learned(S.raw,S.st,T.face):(T.cells.forEach(i=>raw[i]=null),Eye.refs(raw)),like=Eye.nearest(got[4],R0).c;
+  // 看起來像容易混淆的另一色，但那一色已經拍過，而且這次明顯不同，就是現在要的這一面
+  const twin=like===TWIN[T.face],old=twin&&!chk&&S.raw[like*9+4],mid=old&&!alike(got[4],old)?T.face:like;
+  got.forEach((c,i)=>raw[T.cells[i]]=c);const R=chk?Eye.learned(S.raw,S.st,T.face,got[4]):mid===T.face?Eye.refs(raw):R0,cls=got.map((c,i)=>i===4?mid:Eye.nearest(c,R).c);
+  mark(r,cls,T);
+  const good=r.found&&!r.dark&&r.rough<44&&mid===T.face,diff=l.last?cls.filter((c,i)=>c!==l.last[i]).length:9;
+  // 連續四次看到同一面就拍下；容許一格的顏色在兩次之間跳動，最後取中間值
+  if(good){if(diff>1){l.same=0;l.runs=[]}else l.same++;l.runs.push(got);l.last=cls}else{l.same=0;l.runs=[];l.last=null}
+  msg(good?'看到了，拿穩。':r.found&&r.dark?'太暗了，請拿到亮一點的地方。':r.found&&mid!==T.face?(twin&&!old?`中心看起來像${CN[mid]}色。如果是${CN[T.face]}色，就按「拍下」。`:`這是${CN[mid]}色中心。請換成${CN[T.face]}色中心那一面。`):`把${CN[T.face]}色中心那一面對準鏡頭，拿近一點。`);
+  if(l.same>=3){const q=l.runs.slice(-4);got=got.map((_,i)=>[0,1,2].map(c=>{const a=q.map(g=>g[i][c]).sort((x,y)=>x-y);return(a[1]+a[2])/2}));navigator.vibrate?.(40);accept()}}
+const again=t=>{if(live){live.same=0;live.runs=[];live.last=null;live.rest=Date.now()+600;live.n++;$('shotRe').disabled=false}};
 const ask=()=>{$('fileAlb').value='';$('fileAlb').click()};
 $('cam').onclick=scan;$('album').onclick=ask;
 $('shotRe').onclick=()=>{if(!live){ask();return}
   if(chk){if(chk.i){chk.i--;chk.list[chk.i].pass=false}}else if(undo.length&&live.n){[S.st,S.raw,S.q]=undo.pop();S.face=live.prev;drawInput();keep()}
-  live.n=0;live.same=0;live.rest=0;$('shotRe').disabled=true};
+  live.n=0;live.same=0;live.runs=[];live.last=null;live.rest=0;$('shotRe').disabled=true};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&live)closeShot()});$('shotNo').onclick=closeShot;
 $('fileAlb').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);
