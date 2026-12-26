@@ -65,3 +65,24 @@ test('GoCube 的解讀和初學者版一致的格式：分包、雜訊都讀得�
   const pack = (type, b) => { const h = [0x2A, b.length + 4, type, ...b]; return [...h, h.reduce((a, v) => a + v, 0) & 255, 13, 10]; }, r = G.reader(), x = [1, 2, ...pack(1, [8, 0, 9, 0])];
   assert.deepEqual(r(x.slice(0, 5)), []); assert.deepEqual(r(x.slice(5)), [{ moves: [3, 5] }]);
 });
+// 模擬一顆 GoCube：state 可以關掉（問了不回）
+const cube = () => { const COLOR = [5, 2, 0, 3, 1, 4], SIDE = [0, 1, 2, 5, 8, 7, 6, 3], RING = [SIDE, SIDE, [6, 3, 0, 1, 2, 5, 8, 7], [2, 5, 8, 7, 6, 3, 0, 1], SIDE, SIDE];
+  const pack = (t, b, sum) => { const h = [0x2A, b.length + 4, t, ...b]; return [...h, sum ?? h.reduce((a, v) => a + v, 0) & 255, 13, 10]; };
+  return { move: (m, sum) => pack(1, [COLOR.indexOf(m / 3 | 0) * 2 + (m % 3 === 2 ? 1 : 0), 0], sum), state: s => pack(2, [...COLOR.flatMap((f, g) => [f, ...RING[g].map(k => s[f * 9 + k])]).map(c => COLOR.indexOf(c)), 0, 0, 0, 0, 0, 0]) }; };
+const hook = () => { const sent = [], says = [], turns = [], heard = [], w = { webkit: { messageHandlers: { gocube: { postMessage: m => sent.push(m) } } } };
+  const link = new Function('window', 'navigator', read('pro/gocube.js') + ';return goLink')(w, {})(C, { say: t => says.push(t), turn: m => turns.push(m), heard: m => heard.push(m), ready() {} });
+  link.connect(); w.goCube('connected'); return { w, link, sent, says, turns, heard, asks: () => sent.filter(m => m.send?.[0] === 0x33).length }; };
+test('GoCube：檢查碼不符也讀得到，殘段不會卡住後面的訊號', () => {
+  const g = cube(), r = G.reader(); assert.deepEqual(r(g.move(3, 0)), [{ moves: [3] }]);
+  assert.deepEqual(r([0x2A, 200, 2, 1, 1]), []); assert.deepEqual(r(g.move(5)), [{ moves: [5] }]);
+});
+test('GoCube：還沒讀到狀態就轉，會再問一次，讀到後開始計算', async () => {
+  const g = cube(), h = hook(); await new Promise(r => setTimeout(r, 20)); const n = h.asks(); assert.ok(n >= 1);
+  h.w.goCube('data', g.move(3)); assert.deepEqual(h.heard, [3]); assert.equal(h.link.on, false); assert.match(h.says.at(-1), /收到轉動了/);
+  h.w.goCube('data', g.state(C.solved)); assert.equal(h.link.on, false, '轉動之前問的狀態已經過期');
+  await new Promise(r => setTimeout(r, 450)); assert.equal(h.asks(), n + 1);
+  const s = C.turn(C.solved, 3); h.w.goCube('data', g.state(s)); assert.equal(h.link.on, true); h.w.goCube('data', g.move(5)); assert.deepEqual(h.turns, [5]); assert.equal(h.link.s.join(), C.solved.join()); h.w.goCube('closed', 'user');
+});
+test('GoCube：一直讀不到狀態，按「方塊已還原」也能用', () => {
+  const g = cube(), h = hook(); h.link.solved(); assert.equal(h.link.on, true); h.w.goCube('data', g.move(8)); assert.deepEqual(h.turns, [8]); h.w.goCube('closed', 'user'); assert.equal(h.link.on, false);
+});

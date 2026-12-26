@@ -68,7 +68,7 @@ canvas.cube{display:block;width:100%;height:min(52vw,28svh,240px);cursor:grab}
   <div class="low"><div class="in">
     <h2 id="todoH"></h2><ol id="todo"></ol><button id="again" class="wide">照最新結果重新排</button>
     <div id="stW"><h2>四段各花幾秒</h2><div id="stages"></div><p class="sub">黑線是你目標裡這一段該有的時間，比例是我抓的，不是官方標準。</p></div>
-    <div id="goW"><h2>GoCube</h2><p id="goS" class="sub" role="status" style="margin-bottom:10px"></p><div class="row" id="goB"><button id="goOn">連接 GoCube</button><button id="goSet" hidden>方塊已還原，校正</button><button id="goOff" hidden>中斷</button></div></div>
+    <div id="goW"><h2>GoCube</h2><p id="goS" class="sub" role="status" style="margin-bottom:10px"></p><button id="goNext" class="go wide" style="margin-bottom:8px" data-go="time" hidden>到「整顆計時」開始量</button><div class="row" id="goB"><button id="goOn">連接 GoCube</button><button id="goSet" hidden>方塊已還原，校正</button><button id="goOff" hidden>中斷</button></div></div>
     <h2>設定</h2>
     <fieldset><legend>目標</legend><div class="row pick" id="goals"><button data-v="35">35 秒</button><button data-v="30">30 秒</button><button data-v="25">25 秒</button><button data-v="20">20 秒</button></div></fieldset>
     <fieldset><legend>頂層怎麼解</legend><div class="row pick" id="modes"><button data-v="full">OLL、PLL 各一次</button><button data-v="two">各分兩次看</button></div></fieldset>
@@ -345,9 +345,10 @@ const SG=['十字','F2L','OLL','PLL'];let scr=F.scramble(),ts='idle',t0=0,sp=[],
 function idle(){ts='idle';clearTimeout(hT);cancelAnimationFrame(raf);document.body.classList.remove('run');$('tPad').className='pad';sl=null}
 function drawTime(){
   idle();$('scr').textContent=pretty(scr.join(' '));const n=job?.k==='solve'?job.left:0;
-  $('tPad').innerHTML=go.on?'打亂好了，按這裡<small>轉第一下就開始計時，會自動分段</small>':'按住，變暗再放開<small>放開就開始，每做完一段按一下</small>'+(n?`<small>還有 ${n} 顆</small>`:'');
+  if(go.on)drawPadT();else $('tPad').innerHTML='按住，變暗再放開<small>放開就開始，每做完一段按一下</small>'+(n?`<small>還有 ${n} 顆</small>`:'');
   $('tHow').textContent=go.on?`GoCube 會自己記下${CN[S.base]}色朝下的十字、F2L、OLL、PLL 各花多久，還有每次停頓。`:`底色用${CN[S.base]}色。做完十字按一下，F2L 完成按一下，頂面同色按一下，全部還原再按一下。每按一次大約多花半秒，總秒數會比平常慢一點，看的是比例。跳過的那段連按兩下。`;
   $('log').innerHTML=S.solves.length?S.solves.map((x,i)=>[x,i]).slice(-20).reverse().map(([x,i])=>`<li><b>${sec(x.t.reduce((a,b)=>a+b,0),2)}</b><span class="sub">${x.t.map((v,j)=>`${SG[j]} ${sec(v)}`).join('、')}</span><button data-i="${i}" aria-label="刪除這一筆">刪除</button></li>`).join(''):'<li style="display:block" class="sub">解完一顆就會出現在這裡。</li>'}
+function drawPadT(){$('tPad').innerHTML=`打亂好了，按這裡<small>再轉第一下就開始計時，會自動分段</small>${heardN?`<small>已收到 ${heardN} 下，剛才是${heardT}</small>`:''}`}
 $('log').onclick=e=>{const b=e.target.closest('button');if(b){S.solves.splice(+b.dataset.i,1);keep();drawTime()}};
 function run(t){ts='run';t0=t;sp=[];document.body.classList.add('run');$('tPad').className='pad live';const f=()=>{if(ts!=='run')return;const now=sl?sl.now:sp.length;$('tPad').innerHTML=`<b>${sec(performance.now()-t0)}</b>${SG[now]}${sl?'':`<small>${SG[now]} 做完就按</small>`}`;raf=requestAnimationFrame(f)};f()}
 function finish(t,p){quiet=Date.now()+600;S.solves.push({t:t.map(Math.round),...(p?{p:p.map(Math.round)}:{}),at:Date.now()});S.solves=S.solves.slice(-200);scr=F.scramble();if(job?.k==='solve'&&--job.left<=0){did();keep();show('home');toast('量完了');return}keep();drawTime();toast(`${sec(t.reduce((a,b)=>a+b,0),2)} 秒，記好了`)}
@@ -376,12 +377,18 @@ function answer(){clearTimeout(cT);const t=cs.r.groups[0].t;$('cH').textContent=
 $('cNew').onclick=newCross;$('cDone').onclick=()=>{did();show('home')};
 
 // ---- GoCube ----
-let goT='';
-const go=goLink(C,{say:t=>{goT=t;drawGo();if(page!=='home'&&t)toast(t)},ready:()=>{drawGo();if(page==='time')drawTime();if(page==='drill'&&['idle','wait','see','do'].includes(ds))ask()},
-  turn:m=>{const t=performance.now();
+let goT='',heardN=0,heardT='',ftrk=null;
+// 修手順：沒開節拍時，畫面跟著手上的方塊走；做錯就從頭
+function follow(m,t){
+  if(beating||!fx)return;if(!ftrk||ftrk.x!==fx.tokens||ftrk.end){ftrk={k:K.tracker(fx.tokens),x:fx.tokens};P.go(0)}
+  let r=ftrk.k.feed(m,t);if(r.lost){const mid=P.k>0;ftrk={k:K.tracker(fx.tokens),x:fx.tokens};P.go(0);r=ftrk.k.feed(m,t);if(r.lost){ftrk=null;drawBeat();$('tNow').textContent=mid?'這步和公式不同，從頭再來一次。':`先轉 ${pretty(fx.tokens[0])}，畫面會跟著你走。`;return}}
+  if(r.at===P.k+1)P.next(null,120);else if(r.at!==P.k)P.go(r.at);drawBeat();
+  if(r.done){ftrk.end=true;const g=K.gaps(r.t);let b=1;g.forEach((v,i)=>{if(i&&v>g[b])b=i});$('tNow').textContent=g.length>1?`${sec(r.t.at(-1)-r.t[0],2)} 秒做完，${pretty(fx.tokens[b])} 前停最久（${sec(g[b],2)} 秒）。再轉一次就重新開始。`:'做完了。'}}
+const go=goLink(C,{heard:m=>{heardN++;heardT=`${CN[m/3|0]}色面${m%3===2?'逆':'順'}時針`;if(page==='home')drawGo();if(page==='time'&&ts==='idle'&&go.on)drawPadT()},say:t=>{goT=t;drawGo();if(page!=='home'&&t)toast(t)},ready:on=>{if(!on)heardN=0;ftrk=null;drawGo();if(page==='time')drawTime();if(page==='drill'&&['idle','wait','see','do'].includes(ds))ask()},
+  turn:m=>{const t=performance.now();if(page==='fix')follow(m,t);
     if(page==='drill'&&trk&&(ds==='see'||ds==='do')){if(ds==='see')doing(t);const r=trk.feed(m,t);if(r.lost){trk=null;$('dPad').innerHTML='和設定的公式不同<small>轉完按這裡，或按下面重來</small>'}else if(r.done)end(t,K.gaps(r.t))}
     if(page==='time'){if(ts==='arm'){sl=K.solveLog(C.turn(go.s,(m/3|0)*3+2-m%3),S.base,t);run(t)}if(ts==='run'&&sl){const r=sl.turn(m,t);sl.now=Math.min(3,r.stage);if(r.done)finish(r.t,r.p)}}}});
-function drawGo(){$('goS').textContent=goT||(go.can?'連上之後，每一步停多久都會自動記錄，不用自己按。還沒用真的 GoCube 測過。':'iPhone 的瀏覽器不能連藍牙方塊，要用 App。電腦或 Android 可以用 Chrome 連。沒連也能用，自己按就好。');$('goB').hidden=!go.can;$('goOn').hidden=go.on;$('goOn').disabled=go.busy&&!go.on;$('goSet').hidden=$('goOff').hidden=!go.busy}
+function drawGo(){$('goNext').hidden=!go.on;$('goS').textContent=goT?goT+(heardN?`${/[。…]$/.test(goT)?'':'。'}收到 ${heardN} 下，剛才是${heardT}。`:go.on?'。轉一下方塊，這裡會顯示收到什麼。':'')+(go.on?'下一步：按下面的按鈕，先打亂，按一下計時區，再開始解。':''):(go.can?'連上之後，每一步停多久都會自動記錄，不用自己按。還沒用真的 GoCube 測過。':'iPhone 的瀏覽器不能連藍牙方塊，要用 App。電腦或 Android 可以用 Chrome 連。沒連也能用，自己按就好。');$('goB').hidden=!go.can;$('goOn').hidden=go.on;$('goOn').disabled=go.busy&&!go.on;$('goSet').hidden=$('goOff').hidden=!go.busy}
 $('goOn').onclick=()=>{go.connect();drawGo()};$('goOff').onclick=()=>go.off();$('goSet').onclick=()=>go.solved();
 
 show('home');
