@@ -78,6 +78,49 @@ struct CubeWebView: UIViewRepresentable {
       }
       // 「突破 40 秒」是獨立的 App，不需要通往中學生版的連結
       if (start === '/pro/index.html') document.getElementById('back')?.remove();
+      // GoCube：任何畫面一轉就在上方顯示，連線狀況下面再列出收到幾則訊號，沒反應時才看得出卡在哪裡
+      const page = window.goCube, status = document.getElementById('goS') || document.getElementById('scT');
+      if (page && status) {
+        const pill = document.createElement('div'), info = document.createElement('p');
+        pill.style.cssText = 'position:fixed;z-index:99;top:6px;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:#111;color:#fff;font-size:15px;white-space:nowrap;pointer-events:none';
+        pill.hidden = info.hidden = true;
+        info.id = 'goInfo';
+        info.style.cssText = 'font-size:13px;margin:4px 0 8px';
+        document.body.append(pill);
+        status.after(info);
+        let name = '', n, timer;
+        const reset = () => { n = {turn: 0, state: 0, other: 0, odd: 0}; };
+        const draw = () => {
+          info.hidden = false;
+          info.textContent = `${name || 'GoCube'}：收到轉動 ${n.turn} 次、方塊樣子 ${n.state} 次、其他 ${n.other} 則、片段 ${n.odd} 包`;
+        };
+        const show = t => {
+          pill.textContent = t;
+          pill.hidden = false;
+          clearTimeout(timer);
+          timer = setTimeout(() => { pill.hidden = true; }, 1500);
+        };
+        const count = b => {
+          if (b[0] !== 0x2A) { n.odd++; return; }
+          for (let i = 0; b[i] === 0x2A && b[i + 1] >= 4; i += b[i + 1] + 2) {
+            const type = b[i + 2];
+            if (type === 2) n.state++;
+            else if (type !== 1) n.other++;
+            else for (let k = i + 3; k < i + b[i + 1] - 1; k += 2) {
+              n.turn++;
+              show('GoCube：' + ('藍綠白黃紅橘'[b[k] >> 1] || '？') + '色' + (b[k] & 1 ? '逆時針' : '順時針'));
+            }
+          }
+        };
+        reset();
+        window.goCube = (type, value) => {
+          if (type === 'name') { name = value; return; }
+          if (type === 'connected') reset();
+          if (type === 'data') count(value);
+          if (type === 'connected' || type === 'data') draw();
+          page(type, value);
+        };
+      }
     })();
     """
 

@@ -557,8 +557,7 @@ function goCore(){
         if(buf.length<2)break;
         const n=buf[1];if(n<4){buf.shift();continue}
         if(buf.length<n+2)break;
-        const sum=buf.slice(0,n-1).reduce((a,v)=>a+v,0)&255;
-        if(sum!==buf[n-1]||buf[n]!==13||buf[n+1]!==10){buf.shift();continue}
+        if(buf[n]!==13||buf[n+1]!==10){buf.shift();continue}
         const e=read(buf[2],buf.slice(3,n-1));if(e)out.push(e);buf=buf.slice(n+2)}
       return out}}
   return{ASK,reader}}
@@ -1238,7 +1237,7 @@ const scEvents={
   connected:()=>{sc.feed=Go.reader();sc.asked=sc.seq;scSay('連上了，正在讀取方塊…',false);sc.link.send([Go.ASK.quiet]);sc.link.send([Go.ASK.battery]);
     let n=0;const go=()=>{if(sc.on||!sc.link)return;if(n++>3){scSay('連上了，但讀不到方塊的狀態。請中斷後重新連接。',true);return}scAsk();sc.idle=setTimeout(go,2000)};go()},
   data:b=>{for(const e of sc.feed?.(b)||[]){
-    if(e.moves&&sc.on)e.moves.forEach(scTurn);else if(e.state)scState(e.state);else if(e.battery!==undefined){sc.bat=e.battery;if(sc.on)scInfo()}}},
+    if(e.moves){if(sc.on)e.moves.forEach(scTurn);else if(sc.link){scSay('收到轉動了，正在讀取方塊的樣子…',true);clearTimeout(sc.idle);sc.idle=setTimeout(scAsk,600)}}else if(e.state)scState(e.state);else if(e.battery!==undefined){sc.bat=e.battery;if(sc.on)scInfo()}}},
   closed:why=>{
     const was=sc.on;clearTimeout(sc.idle);sc.on=false;sc.link=null;sc.arrow=-1;sc.bat=null;
     scSay({user:'',off:'請先打開藍牙，再連接一次。',denied:'還沒有允許使用藍牙。請到「設定」打開這個 App 的藍牙權限。',none:'找不到 GoCube。請轉一下方塊讓它醒來，並關掉 GoCube 官方 App，再試一次。',lost:'GoCube 斷線了。轉一下方塊讓它醒來，再到首頁重新連接。'}[why]??'連不上 GoCube，請再試一次。',false);

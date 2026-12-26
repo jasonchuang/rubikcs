@@ -68,9 +68,14 @@ final class GoCubeLink: NSObject, WKScriptMessageHandler, CBCentralManagerDelega
         switch central.state {
         case .poweredOn:
             guard cube == nil else { return }
-            // 不是每一顆都會在廣播裡帶服務編號，所以全部掃描，再用名稱認
-            central.scanForPeripherals(withServices: nil)
             timeout = .scheduledTimer(withTimeInterval: 20, repeats: false) { [weak self] _ in self?.finish("none") }
+            // 官方 App 還連著時，方塊不會再廣播，但可以直接接上
+            if let known = central.retrieveConnectedPeripherals(withServices: [Self.service])
+                .first(where: { Self.isCube($0.name ?? "") }) {
+                open(known, central)
+            } else {
+                scan(central)
+            }
         case .unauthorized:
             finish("denied")
         case .poweredOff, .unsupported:
@@ -80,15 +85,27 @@ final class GoCubeLink: NSObject, WKScriptMessageHandler, CBCentralManagerDelega
         }
     }
 
+    private static func isCube(_ name: String) -> Bool { name.hasPrefix("GoCube") || name.hasPrefix("Rubik") }
+
+    private func scan(_ central: CBCentralManager) {
+        // 不是每一顆都會在廣播裡帶服務編號，所以全部掃描，再用名稱認
+        central.scanForPeripherals(withServices: nil)
+    }
+
+    private func open(_ peripheral: CBPeripheral, _ central: CBCentralManager, name: String? = nil) {
+        cube = peripheral
+        peripheral.delegate = self
+        tell("name", name ?? peripheral.name ?? "")
+        central.connect(peripheral)
+    }
+
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                         advertisementData: [String: Any], rssi: NSNumber) {
         guard active, cube == nil else { return }
         let name = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? peripheral.name ?? ""
-        guard name.hasPrefix("GoCube") || name.hasPrefix("Rubik") else { return }
+        guard Self.isCube(name) else { return }
         central.stopScan()
-        cube = peripheral
-        peripheral.delegate = self
-        central.connect(peripheral)
+        open(peripheral, central, name: name)
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
