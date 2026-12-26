@@ -34,7 +34,9 @@ final class EasyUITests: XCTestCase {
     func testCameraOpens() {
         button("開始拍").tap()
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        if alert.waitForExistence(timeout: 20) { alert.buttons.element(boundBy: alert.buttons.count - 1).tap() }
+        // 鏡頭一開，模擬器就慢到連查詢畫面都會逾時，所以先等再查一次，不要一直反覆查
+        sleep(15)
+        if alert.exists { alert.buttons.element(boundBy: alert.buttons.count - 1).tap() }
         XCTAssertTrue(button("拍這面").waitForExistence(timeout: slow))
         // 鏡頭打不開的話，12 秒內會改成「拍照」和其他方法
         sleep(20)
