@@ -49,7 +49,9 @@ jobs:
           xcrun simctl launch "$id" ${{ matrix.id }}
           sleep 60
           xcrun simctl terminate "$id" ${{ matrix.id }}
-          xcodebuild test-without-building "${opts[@]}" -resultBundlePath result.xcresult
+          run() { rm -rf result.xcresult; xcodebuild test-without-building "${opts[@]}" -resultBundlePath result.xcresult 2>&1 | tee test.txt; return "${PIPESTATUS[0]}"; }
+          # 模擬器偶爾在任何測試開始前就起不來，只有這種情況才再試一次；測試沒過不會重試
+          run || { grep -q "failed to initialize for UI testing" test.txt && run; }
       - name: 測試結果與畫面
         if: always()
         run: |
