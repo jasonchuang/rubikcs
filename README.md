@@ -9,4 +9,6 @@
 - `docs/teen/`：給中學生的「速解特訓」。掃描方塊後用 CFOP（十字、F2L、OLL、PLL）示範解法，另有公式抽考、手順練習和比賽計時器。`flow.js` 把公式接成一串，算出每步用哪根手指、哪裡換握；`cfop.js` 是 CFOP 解題，公式取自 `docs/algs.js`；`timer.js` 算平均；`cube.js` 畫方塊和播放公式；`scan.js` 拍六面，辨識沿用 `docs/easy/` 的 `core.js` 和 `kid.js`。成績只存在瀏覽器裡。
 - `docs/pro/`：給背完公式、卡在 40 秒上下的人的「突破 40 秒」。先量整顆的四段時間和單條公式，分出認圖、手轉、停頓各花幾秒，再排當天的練習（卡住的幾步、公式銜接、F2L 不停轉、十字預想）。`coach.js` 是計算，`gocube.js` 連藍牙方塊（`goCore` 和 App 分支的 `docs/index.html` 相同），`index.html` 是畫面；公式、解法、指法和方塊圖沿用 `docs/algs.js`、`docs/easy/core.js` 和 `docs/teen/`。紀錄只存在瀏覽器裡。
 - `docs/algs.js`：公式大全的資料（入門、F2L 41 條、OLL 57 條、PLL 21 條）。圖和動畫都由公式反推，要改公式只改這個檔案。
+- `ios/`：三個 iPhone App，直接內附 `docs`。用 Xcode 打開 `ios/Rubik.xcodeproj`，在上方選「懶人版」（方塊小幫手，從 `docs/easy` 開始）、「突破40秒」（從 `docs/pro` 開始）或「完整版」（魔術方塊，從 `docs/index.html` 開始）執行。三個 App 共用 `ios/RubikApp` 的程式，可以同時裝。
+- GoCube 藍牙方塊：在 App（或電腦、Android 的 Chrome）連上後，解題會跟著真方塊走，轉錯會提醒怎麼轉回來。
 - `test/`：公式、解題演算法、顏色辨識和檢查點的測試，用 `node --test` 執行（Node 20 以上）。

@@ -1,0 +1,45 @@
+import XCTest
+
+/// 懶人版：打開就是小學生版，拍六面再跟著轉。
+final class EasyUITests: XCTestCase {
+    private var app: XCUIApplication!
+    /// GitHub 的模擬器很慢，第一次載入網頁可能超過一分鐘
+    private let slow: TimeInterval = 180
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .camera)
+        app.launch()
+        XCTAssertTrue(button("開始拍").waitForExistence(timeout: slow), "沒有直接打開懶人版")
+        sleep(3)
+    }
+
+    override func tearDown() { snap("end") }
+
+    private func button(_ name: String) -> XCUIElement { app.webViews.buttons[name].firstMatch }
+
+    private func snap(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testStartsSimple() {
+        snap("1-home")
+        XCTAssertFalse(button("換別的版本").exists, "懶人版不應該有其他版本的入口")
+    }
+
+    func testCameraOpens() {
+        button("開始拍").tap()
+        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if alert.waitForExistence(timeout: 20) { alert.buttons.element(boundBy: alert.buttons.count - 1).tap() }
+        XCTAssertTrue(button("拍這面").waitForExistence(timeout: slow))
+        // 鏡頭打不開的話，12 秒內會改成「拍照」和其他方法
+        sleep(20)
+        snap("2-camera")
+        XCTAssertTrue(button("拍這面").exists, "鏡頭沒有打開")
+        XCTAssertFalse(button("再試鏡頭").exists, "鏡頭沒有打開")
+    }
+}

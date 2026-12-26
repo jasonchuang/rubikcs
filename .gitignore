@@ -1,0 +1,5 @@
+ios/build/
+ios/result.xcresult
+ios/shots/
+xcuserdata/
+.DS_Store
