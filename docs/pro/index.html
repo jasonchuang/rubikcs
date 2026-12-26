@@ -342,7 +342,7 @@ $('aGo').onclick=()=>{job=null;startRound(K.round(mine(),S))};
 
 // ---- 整顆分段計時 ----
 const SG=['十字','F2L','OLL','PLL'];let scr=F.scramble(),ts='idle',t0=0,sp=[],hT=0,raf=0,sl=null,quiet=0;
-function idle(){ts='idle';clearTimeout(hT);cancelAnimationFrame(raf);document.body.classList.remove('run');$('tPad').className='pad';sl=null}
+function idle(){ts='idle';clearTimeout(hT);cancelAnimationFrame(raf);document.body.classList.remove('run');$('tPad').className='pad';sl=null;go.watch=false}
 function drawTime(){
   idle();$('scr').textContent=pretty(scr.join(' '));const n=job?.k==='solve'?job.left:0;
   if(go.on)drawPadT();else $('tPad').innerHTML='按住，變暗再放開<small>放開就開始，每做完一段按一下</small>'+(go.can?'<small>GoCube 還沒連上，不會自動停。到「今天」最下面連接</small>':'')+(n?`<small>還有 ${n} 顆</small>`:'');
@@ -394,10 +394,10 @@ function follow(m,t){
 const go=goLink(C,{heard:m=>{heardN++;heardT=`${CN[m/3|0]}色面${m%3===2?'逆':'順'}時針`;if(page==='home')drawGo();if(page==='time'&&ts==='idle'&&go.on)drawPadT()},say:t=>{goT=t;drawGo();if(page!=='home'&&t)toast(t)},ready:on=>{if(!on)heardN=0;ftrk=null;drawGo();if(page==='time')drawTime();if(page==='drill'&&['idle','wait','see','do'].includes(ds))ask()},
   turn:m=>{const t=performance.now();if(page==='fix')follow(m,t);
     if(page==='drill'&&trk&&(ds==='see'||ds==='do')){if(ds==='see')doing(t);const r=trk.feed(m,t);if(r.lost){trk=null;$('dPad').innerHTML='和設定的公式不同<small>轉完按這裡，或按下面重來</small>'}else if(r.done)end(t,K.gaps(r.t))}
-    if(page==='time'){if(ts==='arm'){sl=K.solveWatch(C.turn(go.s,(m/3|0)*3+2-m%3),S.base,t);run(t)}if(ts==='run'&&sl){const r=sl.turn(m,t);took(r)}}},
-  sync:s=>{if(page==='time'&&ts==='run'&&sl)took(sl.sync(s),true)}});
-// 還沒到 PLL 就因為對到實際狀態而直接結束，代表分段漏掉了，不能拿來分析
-function took(r,real){if(real&&r.done&&sl.now<3){noParts(r.t.reduce((a,b)=>a+b,0));return}sl.now=Math.min(3,r.stage);sl.last=r;if(r.done)finish(r.t,r.p)}
+    if(page==='time'){if(ts==='arm'){sl=K.solveWatch(C.turn(go.s,(m/3|0)*3+2-m%3),S.base,t);go.watch=true;run(t)}if(ts==='run'&&sl){const r=sl.turn(m,t);took(r)}}},
+  sync:(s,lost)=>{if(page==='time'&&ts==='run'&&sl){sl.lost=sl.lost||lost;took(sl.sync(s))}}});
+// 漏過轉動，又一次跳過兩段以上：中間的分段時間不準，不能拿來分析
+function took(r){if(sl.lost&&r.stage-(sl.last?.stage||0)>1)sl.bad=true;if(r.done&&sl.bad){noParts(r.t.reduce((a,b)=>a+b,0));return}sl.now=Math.min(3,r.stage);sl.last=r;if(r.done)finish(r.t,r.p)}
 function drawGo(){$('goNext').hidden=!go.on;$('goS').textContent=goT?goT+(heardN?`${/[。…]$/.test(goT)?'':'。'}收到 ${heardN} 下，剛才是${heardT}。`:go.on?'。轉一下方塊，這裡會顯示收到什麼。':'')+(go.on?'下一步：按下面的按鈕，先打亂，按一下計時區，再開始解。':''):(go.can?'連上之後，每一步停多久都會自動記錄，不用自己按。還沒用真的 GoCube 測過。':'iPhone 的瀏覽器不能連藍牙方塊，要用 App。電腦或 Android 可以用 Chrome 連。沒連也能用，自己按就好。');$('goB').hidden=!go.can;$('goOn').hidden=go.on;$('goOn').disabled=go.busy&&!go.on;$('goSet').hidden=$('goOff').hidden=!go.busy}
 $('goOn').onclick=()=>{go.connect();drawGo()};$('goOff').onclick=()=>go.off();$('goSet').onclick=()=>go.solved();
 

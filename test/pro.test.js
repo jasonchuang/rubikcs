@@ -97,3 +97,16 @@ test('GoCube：用別的底色解，四段照樣分得出來', () => {
     K.expect(x.groups.flatMap(g => g.t), x.up, x.front).forEach(e => e.need.forEach(n => { for (let j = 0; j < n.left; j++) { const m = n.f * 3 + (n.dir < 0 ? 2 : 0); now += 100; r = w.turn(m, now); o = one.turn(m, now); } }));
     assert.ok(r.done); assert.deepEqual(r.t, o.t); }
 });
+// 用假的時鐘照轉得很快、中間不停的情況走：每下 0.25 秒，訊號來回 60 毫秒，每 11 下漏一下
+test('GoCube：解的途中漏掉轉動，會用回報的狀態補回來，後面的分段照樣認得到', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e6 }); const tick = ms => { for (let i = 0; i < ms; i += 10) t.mock.timers.tick(10); };
+  let mid = 0; for (let k = 0; k < 12; k++) {
+    const g = cube(), w = { webkit: { messageHandlers: { gocube: { postMessage: m => { if (m.send?.[0] === 0x33) setTimeout(() => { const s = real; setTimeout(() => w.goCube('data', g.state(s)), 30); }, 30); } } } } };
+    let real = F.runAll(C.solved, F.scramble()), log = null, r = null; const start = real, x = F.solve(real, k % 6, 'full'), seen = new Set();
+    const link = new Function('window', 'navigator', read('pro/gocube.js') + ';return goLink')(w, {})(C, { say() {}, ready() {}, turn: m => { link.watch = true; log ??= K.solveWatch(start, 5, Date.now()); r = log.turn(m, Date.now()); }, sync: s => { if (log) r = log.sync(s); } });
+    link.connect(); w.goCube('connected'); tick(200); assert.ok(link.on);
+    const ms = K.expect(x.groups.flatMap(e => e.t), x.up, x.front).flatMap(e => e.need.flatMap(n => Array(n.left).fill(n.f * 3 + (n.dir < 0 ? 2 : 0))));
+    ms.forEach((m, i) => { real = C.turn(real, m); if (i % 11 !== 10) setTimeout(() => w.goCube('data', g.move(m)), 30); tick(250); if (r) seen.add(r.stage); });
+    tick(1500); assert.ok(r.done); assert.equal(link.s.join(), C.solved.join()); if (seen.has(1) && (seen.has(2) || seen.has(3))) mid++; w.goCube('closed', 'user'); }
+  assert.ok(mid >= 9, `${mid}/12 顆在途中就認到後面的分段`);
+});
