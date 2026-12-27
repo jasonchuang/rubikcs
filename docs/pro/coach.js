@@ -138,15 +138,70 @@ function coachCore(C,F,FL){
   // ---- GoCube：整顆的分段和停頓 ----
   const PAUSE=500,CROSS=[28,25,30,43,34,52,32,16];
   function stageOf(s,base){const v=C.hold((base+3)%6,(base+1)%6).ix.map(i=>s[i]);return!ok(v,CROSS)?0:!ok(v,LOW)?1:!top(v)?2:F.done(v)?4:3}
+  // mv：每一下 [轉動, 時間]；cut：各段做完時轉到第幾下
   function solveLog(state,base,t0){
-    let s=state,last=t0;const at=[null,null,null,null],p=[0,0,0,0],view=[null,null];let now=0,n=0;
-    const check=()=>{const k=stageOf(s,base);for(let i=now;i<k;i++)at[i]=last;if(k>now&&(k===2||k===3))view[k-2]=C.hold((base+3)%6,(base+1)%6).ix.map(i=>s[i]);now=Math.max(now,k);
-      return{stage:now,done:k===4,t:at.map((v,i)=>v===null?null:v-(i?at[i-1]:t0)),p:p.slice(),v:view.slice(),n}};
+    let s=state,last=t0;const at=[null,null,null,null],p=[0,0,0,0],view=[null,null],mv=[],cut=[null,null,null,null];let now=0,n=0;
+    const check=()=>{const k=stageOf(s,base);for(let i=now;i<k;i++){at[i]=last;cut[i]=mv.length}if(k>now&&(k===2||k===3))view[k-2]=C.hold((base+3)%6,(base+1)%6).ix.map(i=>s[i]);now=Math.max(now,k);
+      return{stage:now,done:k===4,t:at.map((v,i)=>v===null?null:v-(i?at[i-1]:t0)),p:p.slice(),v:view.slice(),n,mv,cut,base,from:state,t0}};
     // sync：方塊回報的實際樣子。漏掉幾下轉動時靠它補回來，時間算到最後一次轉動
-    return{turn(m,t){const g=t-last;if(g>PAUSE)p[now]+=g-PAUSE/2;last=t;n++;s=C.turn(s,m);return check()},sync(real){s=real;return check()}}}
+    return{turn(m,t){const g=t-last;if(g>PAUSE)p[now]+=g-PAUSE/2;last=t;n++;mv.push([m,t]);s=C.turn(s,m);return check()},sync(real){s=real;return check()}}}
   // 不一定用設定的底色解，所以六種底色一起看，取最早完成前兩層的那一種
   function solveWatch(state,base,t0){
     const l=[base,...[0,1,2,3,4,5].filter(b=>b!==base)].map(b=>solveLog(state,b,t0));
     const best=rs=>rs.reduce((a,b)=>b.stage>a.stage||b.done&&b.t[0]+b.t[1]<a.t[0]+a.t[1]?b:a);
     return{turn:(m,t)=>best(l.map(x=>x.turn(m,t))),sync:real=>best(l.map(x=>x.sync(real)))}}
-  return{mean,median,count,clean,own,one,rank,stall,report,plan,round,expect,tracker,gaps,stageOf,solveLog,solveWatch,SHARE,sane,advise,find,crossTask,crossPath,crossOnly,crossDone,home}}
+
+  // ---- 手順教練：解完一顆，逐步看手卡在哪裡 ----
+  const SLOTS=[[1,1],[-1,1],[-1,-1],[1,-1]].map(([x,z])=>C.pos.map((_,i)=>i).filter(i=>C.pos[i][0]===x&&C.pos[i][2]===z&&C.pos[i][1]<1));
+  // 從第 from 下開始，對到公式的每一步。前面先調整頂層的幾下不算。對不上就是 null
+  function match(mv,from,alg,base){
+    const t=alg.split(' ');
+    for(let k=0;k<4;k++){if(k&&(mv[from+k-1]?.[0]/3|0)!==(base+3)%6)break;const T=tracker(t);
+      for(let i=from+k;i<mv.length;i++){const r=T.feed(mv[i][0],mv[i][1]);if(r.lost)break;if(r.done)return{end:i+1,t:r.t}}}
+    return null}
+  // 他實際轉的外層動作，寫成最好轉的拿法。解不開那個圖案（漏了訊號）就是 null
+  function seen(c,l,base){
+    const m=[];for(const [x] of l){const f=x/3|0,d=x%3===2?3:x%3+1,p=m.at(-1);if(p?.f===f){p.d=(p.d+d)%4;if(!p.d)m.pop()}else m.push({f,d})}
+    while(m[0]?.f===(base+3)%6)m.shift();while(m.at(-1)?.f===(base+3)%6)m.pop();if(m.length<4||m.length>24)return null;let best=null;
+    for(let f=0;f<6;f++)if(f%3!==base%3){const H=C.hold((base+3)%6,f).face,a=m.map(x=>'URFDLB'[H.indexOf(x.f)]+['','','2',"'"][x.d]),w=a.reduce((n,t)=>n+COST[t[0]],0);if(!best||w<best.w)best={a:a.join(' '),w}}
+    return own(c,best.a).alg||null}
+  // r：solveLog 做完時的結果。回傳 {f 四組 F2L, x 頂層遇到的公式}
+  // f：{ms, stop 停著的時間, n 幾下}；x：{id, r 認圖, e 手轉, g 每一步離上一步多久}，轉的不是設定的公式就沒有 e、g，改給 seen
+  function dissect(cases,r,lost){
+    const {mv,cut,base,t0}=r,f=[],x=[],hold=C.hold((base+3)%6,(base+1)%6).ix;let s=r.from,done=0,mark=t0,stop=0,n=0;
+    mv.slice(0,cut[1]).forEach(([m,t],i)=>{const g=t-(i?mv[i-1][1]:t0);s=C.turn(s,m);if(i<cut[0]){mark=t;return}
+      n++;if(g>PAUSE)stop+=g-PAUSE/2;const v=hold.map(j=>s[j]);if(!ok(v,CROSS))return;const k=SLOTS.filter(l=>ok(v,l)).length;if(k>done){f.push({ms:t-mark,stop,n});done=k;mark=t;stop=n=0}});
+    let from=cut[1];
+    ['oll','pll'].forEach((set,k)=>{const v=r.v[k];if(!v)return;const a=Math.max(from,cut[1+k]),id=find(cases,v,set);if(!id||a>=mv.length)return;
+      const c=cases.find(c=>c.id===id),h=match(mv,a,c.alg,base),t=a?mv[a-1][1]:t0;
+      if(h){from=h.end;x.push({id,r:Math.round(h.t[0]-t),e:Math.round(h.t.at(-1)-h.t[0]),g:gaps(h.t).map(Math.round)})}
+      else{const l=mv.slice(a,cut[2+k]),i=l.findIndex(([m])=>(m/3|0)!==(base+3)%6),alg=lost?null:seen(c,l,base);x.push({id,r:Math.round((l[Math.max(0,i)]?.[1]??t)-t),...(alg?{seen:alg}:{})})}});
+    return{f:f.map(o=>({ms:Math.round(o.ms),stop:Math.round(o.stop),n:o.n})),x}}
+
+  // 這一步的手要做什麼動作。指法是推算的，不是量到的
+  function move(h,i){const s=h[i],p=h[i-1],fin=x=>x.how!=='手腕';
+    return!p?null:s.hand==='X'||p.hand==='X'?'spin':s.swap?'swap':s.hand!==p.hand?'pass':fin(s)&&fin(p)?'same':fin(s)?'flick':fin(p)?'back':'wrist'}
+  const pace=t=>t[1]==='2'?1.5:1;                  // 180 度本來就要久一點
+  // 他每種動作平均停多久。只看 GoCube 量到的，和自己平常的一步比
+  function habits(cases,S){
+    const l=[];for(const c of cases){const t=c.alg.split(' '),h=FL.hands(t);for(const d of(S.drills[c.id]||[]).slice(-5))if(d.g?.length===t.length)t.forEach((x,i)=>{const k=move(h,i);if(k&&k!=='spin')l.push({k,id:c.id,i,ms:d.g[i]/pace(x)})})}
+    const usual=median(l.map(x=>x.ms)),by={};for(const x of l)(by[x.k]||=[]).push(x);
+    return{usual,n:l.length,list:Object.entries(by).filter(([,v])=>v.length>=4).map(([k,v])=>{const spots={};for(const x of v)(spots[x.id+' '+x.i]||=[]).push(x.ms);
+      const w=Object.entries(spots).map(([p,m])=>({id:p.split(' ')[0],i:+p.split(' ')[1],ms:mean(m)})).sort((a,b)=>b.ms-a.ms)[0];return{k,n:v.length,ms:median(v.map(x=>x.ms)),worst:w}}).sort((a,b)=>b.ms-a.ms)}}
+  // 一顆解題裡可以省的時間，每一項 {k, save, …}。step 某一步停住、pace 整條偏慢、see 認圖、look F2L 停頓、cross 十字
+  const HAND=['step','pace'],TPS=4.4;              // 25 秒大約要每秒 4.4 步，這是我估的
+  function review(cases,S,v){
+    const o=[],goal=S.goal*1000,by=Object.fromEntries(cases.map(c=>[c.id,c])),tps=TPS*25/S.goal,usual=habits(cases,S).usual;
+    for(const x of v.x||[]){const c=by[x.id];if(!c)continue;const t=c.alg.split(' ');
+      if(x.g?.length===t.length){const h=FL.hands(t),base=Math.min(usual??Infinity,median(x.g.slice(1)));let b=null;
+        t.forEach((z,i)=>{const k=move(h,i);if(!k)return;const over=x.g[i]-base*pace(z);if(!b||over>b.save)b={k:'step',id:x.id,i,ms:x.g[i],usual:base,move:k,save:over}});
+        if(b?.save>=150)o.push(b);const slow=x.e-count(c.alg)/tps*1000-Math.max(0,b?.save||0);if(slow>=500)o.push({k:'pace',id:x.id,ms:x.e,tps:count(c.alg)/x.e*1000,want:tps,save:slow})}
+      if(x.r-goal*.05>=200)o.push({k:'see',id:x.id,ms:x.r,save:x.r-goal*.05})}
+    if(v.f?.length){const stop=v.f.reduce((a,x)=>a+x.stop,0),at=v.f.reduce((b,x,i)=>x.stop>v.f[b].stop?i:b,0);if(stop-goal*.18>=300)o.push({k:'look',ms:stop,at,worst:v.f[at].stop,save:stop-goal*.18})}
+    if(v.t[0]-SHARE[0]*goal>=300)o.push({k:'cross',ms:v.t[0],save:v.t[0]-SHARE[0]*goal});
+    o.sort((a,b)=>b.save-a.save);
+    // 他要練的是手順：手順能省到 0.3 秒以上就先講手順，其他照能省多少排
+    const i=o.findIndex(x=>HAND.includes(x.k)&&x.save>=300);if(i>0)o.unshift(...o.splice(i,1));return o}
+  // 練之前和之後：開的處方 {id, i, was, at}，和之後量到的同一步相比
+  function after(S,p){const l=(S.drills[p.id]||[]).filter(d=>d.at>p.at&&d.g&&p.i<d.g.length).slice(-5);return l.length?{n:l.length,ms:mean(l.map(d=>p.i<0?d.e:d.g[p.i]))}:null}
+  return{dissect,match,habits,review,after,HAND,mean,median,count,clean,own,one,rank,stall,report,plan,round,expect,tracker,gaps,stageOf,solveLog,solveWatch,SHARE,sane,advise,find,crossTask,crossPath,crossOnly,crossDone,home}}

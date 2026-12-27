@@ -157,3 +157,28 @@ test('整顆的拿法：不管感應器怎麼裝，四個拿法就能找出方�
   }
   assert.equal(T.fit([0, 0, 0, 0].map(() => [0, 0, 0, 1])), null, '沒照著拿就不亂設定');
 });
+
+// 解一整顆：每一下 200 毫秒，slow(第幾下, 段) 另外多停多久
+const play = (x, lag = () => 0, alter) => { let t = 1000, r; const w = K.solveWatch(x.start0, 5, t); let gs = x.groups; if (alter) gs = alter(gs);
+  gs.forEach((g, k) => K.expect(gs.flatMap(e => e.t), x.up, x.front).slice(gs.slice(0, k).flatMap(e => e.t).length).slice(0, g.t.length).forEach((e, i) => e.need.forEach(n => { for (let q = 0; q < n.left; q++) { t += 200 + (q ? 0 : lag(k, i, g)); r = w.turn(n.f * 3 + (n.dir < 0 ? 2 : 0), t); } }))); return r; };
+const solveOf = () => { const s = F.runAll(C.solved, F.scramble()); return { ...F.solve(s, 5, 'full'), start0: s }; };
+test('手順教練：整顆解題裡的 OLL、PLL 都逐步對得到，F2L 分組', () => {
+  for (let i = 0; i < 25; i++) { const r = play(solveOf()); assert.ok(r.done); const d = K.dissect(cases, r); assert.ok(d.f.length >= 1 && d.f.length <= 4); assert.ok(d.x.length);
+    for (const x of d.x) { assert.ok(x.g, x.id); assert.equal(x.g.length, by[x.id].alg.split(' ').length); assert.ok(Math.abs(x.g.reduce((a, b) => a + b, 0) - x.e) < 15); } }
+});
+test('手順教練：停在哪一步就指出那一步，手順排第一；整顆合計不受影響', () => {
+  let n = 0; while (n < 12) { const x = solveOf(), last = x.groups.at(-1), k = x.groups.length - 1, at = 6; if (last.st !== 3 || last.t.length < 11) continue;
+    const r = play(x, (g, i) => g === k && i === at ? 900 : 0), d = K.dissect(cases, r), S = blank({ goal: 25 }), l = K.review(cases, S, { t: r.t, ...d }), y = d.x.at(-1), off = last.t.length - by[y.id].alg.split(' ').length;
+    if (off < 0 || off > 1) continue; n++; assert.equal(l[0].k, 'step'); assert.equal(l[0].id, y.id); assert.ok(l[0].save > 700); assert.ok(Math.abs(l[0].i - (at - off)) <= 1, `${l[0].i} ${at} ${off}`); }
+});
+test('手順教練：轉的不是設定的公式，會讀出他的公式；漏了訊號就不亂猜', () => {
+  let n = 0; while (n < 8) { const x = solveOf(), r = play(x), d = K.dissect(cases, r).x.at(-1); if (d.id[0] !== 'P') continue; n++;
+    // 把設定換成一條轉法完全不同、但也解同一個圖案的公式
+    const odd = cases.map(c => c.id === d.id ? { ...c } : c), c = odd.find(c => c.id === d.id); c.alg = by[d.id].alg + " F F'";
+    const o = K.dissect(odd, r).x.at(-1); assert.ok(!o.g); if (o.seen) assert.equal(K.own(by[d.id], o.seen).alg, o.seen); else assert.fail(d.id); assert.ok(!K.dissect(odd, r, true).x.at(-1).seen); }
+});
+test('手順教練：習慣和前後比較', () => {
+  const S = blank(), t = by.PT.alg.split(' '), h = FL.hands(t); const one = { r: 1, e: 1, at: 10, g: t.map((z, i) => i && h[i].hand !== h[i - 1].hand ? 600 : 200) }; S.drills.PT = [one, one, one];
+  const b = K.habits(cases, S); assert.ok(b.list.length > 1); assert.ok(b.list[0].ms > b.list.at(-1).ms);
+  assert.equal(K.after(S, { id: 'PT', i: 1, at: 20 }), null); S.drills.PT.push({ r: 1, e: 1, at: 30, g: t.map(() => 250) }); assert.deepEqual(K.after(S, { id: 'PT', i: 1, at: 20 }), { n: 1, ms: 250 });
+});
