@@ -104,7 +104,7 @@ canvas.cube{display:block;width:100%;height:min(52vw,28svh,240px);cursor:grab}
     <div class="row pick" id="part" style="margin-bottom:8px"><button data-v="1">只練卡住的幾步</button><button data-v="">整條</button></div>
     <div class="row"><button id="fStep">慢慢看一步</button><button id="fGo" class="go"></button></div>
     <div class="row" id="fRate" style="margin-top:8px" hidden><button id="fSlow">會停頓，慢一點</button><button id="fFast" class="go">不停頓，快一點</button></div>
-    <div class="tempo"><button id="bDn" aria-label="慢一點">−</button><span>一分鐘 <b id="bpm"></b> 步</span><button id="bUp" aria-label="快一點">＋</button></div>
+    <div class="tempo"><button id="bDn" aria-label="慢一點">−</button><span>一分鐘 <b id="bpm"></b> 步</span><button id="bUp" aria-label="快一點">＋</button></div><button class="sndT wide" style="margin-top:8px"></button>
   </div></div>
   <div class="low"><div class="in">
     <div id="fCase"><h2>你會卡在哪一步</h2><p class="sub">點一下就改成那一步，練習會跟著換。</p></div>
@@ -136,7 +136,7 @@ canvas.cube{display:block;width:100%;height:min(52vw,28svh,240px);cursor:grab}
   <div class="bar"><span>F2L 不停轉</span><button data-go="home">回今天</button></div>
   <h1>慢到不會停</h1><p class="sub" style="margin:10px 0 14px">打亂後做完十字，再跟著節拍做 F2L，一拍轉一下。手在放這一組時，眼睛就去找下一組。寧可慢，不要停。</p>
   <p id="lScr" style="font:600 24px/1.35 var(--num);text-align:center;margin-bottom:12px"></p><div id="beat" aria-hidden="true"></div>
-  <button id="lGo" class="go wide"></button><div class="tempo"><button id="lDn" aria-label="慢一點">−</button><span>一分鐘 <b id="lB"></b> 下</span><button id="lUp" aria-label="快一點">＋</button></div>
+  <button id="lGo" class="go wide"></button><div class="tempo"><button id="lDn" aria-label="慢一點">−</button><span>一分鐘 <b id="lB"></b> 下</span><button id="lUp" aria-label="快一點">＋</button></div><button class="sndT wide" style="margin-top:8px"></button>
   <div id="lAsk" hidden style="margin-top:14px"><p style="font-weight:700;margin-bottom:8px">剛才停了幾次？</p><div class="row"><button data-d="5">0 到 1 次</button><button data-d="0">2 到 4 次</button><button data-d="-10">5 次以上</button></div></div>
   <button id="lDone" class="wide" style="margin-top:8px">這項練完了</button>
 </div></div></section>
@@ -213,16 +213,21 @@ const PAGES=['home','coach','drill','fix','algs','time','look','cross'];let page
 async function awake(on){try{if(on&&!document.hidden){if(!lock||lock.released)lock=await navigator.wakeLock?.request('screen')}else{await lock?.release();lock=null}}catch{}}
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,3500)}
 function show(p){
-  halt();dStop();idle();clearTimeout(cT);document.activeElement?.blur();page=p;for(const x of PAGES)$(x).hidden=x!==p;const tab={algs:'algs',time:'time',cross:'cross',coach:'coach'}[p]||'home';document.querySelectorAll('nav button').forEach(b=>b.dataset.go===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  halt();dStop();idle();drawSnd();clearTimeout(cT);document.activeElement?.blur();page=p;for(const x of PAGES)$(x).hidden=x!==p;const tab={algs:'algs',time:'time',cross:'cross',coach:'coach'}[p]||'home';document.querySelectorAll('nav button').forEach(b=>b.dataset.go===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(p==='home'){drawHome();go.on?$('hNext').before($('goW')):$('stW').after($('goW'))}if(p==='coach')drawCoach();if(p==='algs')drawAlgs();if(p==='time')drawTime();if(p==='cross')newCross();drawTilt();awake(!['home','algs','coach'].includes(p)||p==='home'&&go.on);scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){if(b.closest('nav'))job=null;show(b.dataset.go)}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){halt();if(page==='look')drawLook();if(page==='fix')drawBeat()}else awake(!['home','algs','coach'].includes(page)||page==='home'&&go.on);drawTilt()});
 let ac=null,beatT=0,beating=false;
-function halt(){beating=false;clearTimeout(beatT);if(P.s.length)P.stop()}
-function sound(hi){if(!S.click||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hi?1500:950;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.06)}
+// iPhone 開靜音時，網頁的聲音預設也會消失。節拍是使用者自己要的，所以改用「播放」類型。
+// 每次按開始都換一個新的：App 切到背景再回來，舊的常常顯示正常卻沒有聲音
+function soundOn(){soundOff();if(!S.click)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  try{const x=ac=new(window.AudioContext||window.webkitAudioContext)();x.resume();setTimeout(()=>{if(ac===x&&x.state!=='running')toast('手機沒有放出節拍聲。先停止，再按一次開始')},1000)}catch{ac=null}}
+function soundOff(){const x=ac;ac=null;if(!x)return;setTimeout(()=>x.close().catch(()=>{}),200);try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch{}}
+function halt(){beating=false;clearTimeout(beatT);soundOff();if(P.s.length)P.stop()}
+function sound(hi){if(!S.click||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hi?1500:950;o.type='square';g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.08)}
 // 每一拍呼叫 f(第幾拍)；f 回傳 false 就停
-function beats(bpm,f){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
-  beating=true;let n=0,at=performance.now();const tick=()=>{if(!beating)return;const gap=60000/bpm();if(f(n++)===false){beating=false;return}at=Math.max(at+gap,performance.now()-gap);beatT=setTimeout(tick,at-performance.now())};tick()}
+function beats(bpm,f){soundOn();
+  beating=true;let n=0,at=performance.now();const tick=()=>{if(!beating)return;const gap=60000/bpm();if(f(n++)===false){beating=false;soundOff();return}at=Math.max(at+gap,performance.now()-gap);beatT=setTimeout(tick,at-performance.now())};tick()}
 
 // ---- 今天 ----
 const NAME={check:'公式健檢',solve:'整顆分段計時',look:'F2L 不停轉',cross:'十字預想',see:'限時認圖'},PARTN={hand:'手在轉',look:'認圖案',gap:'停頓'};
@@ -264,6 +269,9 @@ $('goals').onclick=e=>{const b=e.target.closest('button');if(b){S.goal=+b.datase
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b){S.mode=b.dataset.v;S.today=null;keep();drawHome()}};
 $('bases').onclick=e=>{const b=e.target.closest('button');if(b){S.base=+b.dataset.c;keep();drawHome()}};
 $('snd').onclick=()=>{S.click=!S.click;keep();drawHome()};
+// 練習頁也能直接開關，打開時響一聲
+const drawSnd=()=>document.querySelectorAll('.sndT').forEach(b=>b.textContent=S.click?'節拍聲：開':'節拍聲：關');
+document.addEventListener('click',e=>{if(!e.target.closest('.sndT'))return;S.click=!S.click;keep();drawSnd();soundOn();if(S.click){sound(true);if(!beating)setTimeout(()=>{if(!beating)soundOff()},400)}});
 let wiping=false;$('wipe').onclick=()=>{if(!wiping){wiping=true;$('wipe').textContent='確定全部清除？再按一次';return}S=NEW();load();keep();drawHome();scrollTo(0,0)};
 
 // ---- 量公式 ----
@@ -490,27 +498,31 @@ function follow(m,t){
   let r=ftrk.k.feed(m,t);if(r.lost){const mid=P.k>0;ftrk={k:K.tracker(fx.tokens),x:fx.tokens};P.go(0);r=ftrk.k.feed(m,t);if(r.lost){ftrk=null;drawBeat();$('tNow').textContent=mid?'這步和公式不同，從頭再來一次。':`先轉 ${pretty(fx.tokens[0])}，畫面會跟著你走。`;return}}
   if(r.at===P.k+1)P.next(null,120);else if(r.at!==P.k)P.go(r.at);drawBeat();
   if(r.done){ftrk.end=true;const g=K.gaps(r.t);let b=1;g.forEach((v,i)=>{if(i&&v>g[b])b=i});$('tNow').textContent=g.length>1?`${sec(r.t.at(-1)-r.t[0],2)} 秒做完，${pretty(fx.tokens[b])} 前停最久（${sec(g[b],2)} 秒）。再轉一次就重新開始。`:'做完了。'}}
-const go=goLink(C,{heard:m=>{heardN++;heardT=`${CN[m/3|0]}色面${m%3===2?'逆':'順'}時針`;if(page==='home')drawGo();if(page==='time'&&ts==='idle'&&go.on)drawPadT()},say:t=>{goT=t;drawGo();if(page!=='home'&&t)toast(t)},ready:on=>{if(!on)heardN=0;ftrk=null;if(on)lv.set(go.s);tilts=0;fitting=null;if(page==='home')drawHome();else drawGo();if(page==='time')drawTime();drawTilt();if(page==='home')awake(on);if(page==='cross')$('cMine').hidden=!on;if(page==='drill'&&['idle','wait','see','do'].includes(ds))ask()},
-  pose:q=>{lv.pose(q);if(!tilts++)drawLive()},
+const go=goLink(C,{heard:m=>{heardN++;heardT=`${CN[m/3|0]}色面${m%3===2?'逆':'順'}時針`;if(page==='home')drawGo();if(page==='time'&&ts==='idle'&&go.on)drawPadT()},say:t=>{goT=t;drawGo();if(page!=='home'&&t)toast(t)},ready:on=>{if(!on)heardN=0;ftrk=null;if(on)lv.set(go.s);lv.off(true);tilts=0;fitting=null;skip=false;if(page==='home')drawHome();else drawGo();if(page==='time')drawTime();drawTilt();if(page==='home')awake(on);if(page==='cross')$('cMine').hidden=!on;if(page==='drill'&&['idle','wait','see','do'].includes(ds))ask()},
+  pose:q=>{lv.pose(q);if(tilts<1){tilts=1;firstFit();drawLive()}},
   turn:m=>{const t=performance.now();lv.turn(m,go.s);if(page==='fix')follow(m,t);if(page==='cross')crossTurn(m);
     if(page==='drill'&&trk&&(ds==='see'||ds==='do')){if(ds==='see')doing(t);const r=trk.feed(m,t);if(r.lost){trk=null;$('dPad').innerHTML='和設定的公式不同<small>轉完按這裡，或按下面重來</small>'}else if(r.done)end(t,K.gaps(r.t))}
     if(page==='time'&&!mixed()){if(ts==='arm'){sl=K.solveWatch(C.turn(go.s,(m/3|0)*3+2-m%3),S.base,t);go.watch=true;run(t)}if(ts==='run'&&sl){const r=sl.turn(m,t);took(r)}}},
   sync:(s,lost)=>{if(lost)lv.set(s);if(page==='time'&&lost&&mixed())return;if(page==='time'&&ts==='run'&&sl){sl.lost=sl.lost||lost;took(sl.sync(s))}}});
 // ---- 跟著 GoCube 轉的方塊：在「今天」和「整顆計時」顯示 ----
-const lv=liveCube($('live').querySelector('canvas'),C,HEX);let tilts=0,tiltT=0,fitting=null;
+const lv=liveCube($('live').querySelector('canvas'),C,HEX);let tilts=0,tiltT=0,fitting=null,skip=false;
 // 計時中不收拿法的訊號，把藍牙留給轉動；這時方塊固定用底色朝下的角度
 function drawTilt(){
   const timing=ts==='arm'||ts==='run',here=go.on&&(page==='home'||page==='time'),slot=$(page==='time'?'tLive':'hLive');$('live').hidden=!here;$('lvC').hidden=timing;
   if(!here||timing)fitting=null;if(here&&$('live').parentNode!==slot)slot.append($('live'));
   const on=here&&!timing&&!document.hidden;go.tilt(on);clearTimeout(tiltT);if(on&&!tilts)tiltT=setTimeout(()=>{if(!tilts){tilts=-1;drawLive()}},4000);
-  if(timing)lv.hold((S.base+3)%6,S.base%3===2?0:2);else if(here&&tilts<1)lv.hold(0,2);drawLive()}
+  if(timing||here&&!lv.on())lv.hold(...mineUp());if(on)firstFit();drawLive()}
+// 這支手機第一次收到拿法：每顆感應器的方向不一定相同，先擺四個拿法設定一次
+function firstFit(){if(tilts>0&&!lv.known()&&!lv.on()&&!skip)fitting||=[]}
+// 他平常的拿法：底色朝下
+const mineUp=()=>[(S.base+3)%6,S.base%3===2?0:2];
 function drawLive(){
-  const face=([u,f])=>`${CN[u]}色朝上、${CN[f]}色對著自己`;
-  $('lvS').textContent=fitting?`第 ${fitting.length+1} 個，共 4 個：把方塊拿成${face(lv.ASK[fitting.length])}，拿好按「拿好了」。`:tilts>0?`${face(lv.ASK[0])}，按「對齊」。之後整顆怎麼拿，畫面就怎麼動。`:tilts<0?'這顆方塊沒有送出拿法的訊號，所以只會同步每一下轉動。':'轉一下，畫面會跟著轉。';
-  $('lvA').textContent=fitting?'拿好了':'對齊';$('lvF').textContent=fitting?'取消':'方向不對';$('lvA').parentNode.hidden=tilts<1}
-$('lvA').onclick=()=>{if(!fitting){lv.align();toast('對齊了');return}
-  fitting.push(lv.raw());if(fitting.length===4){const ok=lv.fit(fitting);fitting=null;toast(ok?'方向設定好了，下次連線也會記得':'四個拿法對不起來，請再按「方向不對」重做一次')}drawLive()};
-$('lvF').onclick=()=>{fitting=fitting?null:[];drawLive()};
+  const ask=lv.asks(...mineUp()),face=([u,f])=>`${CN[u]}色朝上、${CN[f]}色對著自己`;if(fitting)lv.hold(...ask[fitting.length]);
+  $('lvS').textContent=fitting?`設定方向，第 ${fitting.length+1} 個，共 4 個：照上面的圖拿，${face(ask[fitting.length])}，拿好按「拿好了」。`:tilts>0?lv.on()?'整顆怎麼拿，畫面就怎麼動。跑掉的話，再對齊一次。':`${face(ask[0])}，跟上面的圖一樣，再按「對齊」。之後整顆怎麼拿，畫面就怎麼動。`:tilts<0?'這顆方塊沒有送出拿法的訊號，所以只會同步每一下轉動。':'轉一下，畫面會跟著轉。';
+  $('lvA').textContent=fitting?'拿好了':lv.on()?'重新對齊':'對齊';$('lvF').textContent=fitting?'取消':'方向不對';$('lvA').parentNode.hidden=tilts<1}
+$('lvA').onclick=()=>{const me=mineUp(),ask=lv.asks(...me);if(!fitting){if(lv.on()){lv.off();lv.hold(...me)}else if(lv.align(...me))toast('對齊了');drawLive();return}
+  fitting.push(lv.raw());if(fitting.length===4){const ok=lv.fit(ask,fitting);fitting=null;if(!ok){skip=true;lv.hold(...me)}toast(ok?'方向設定好了，下次連線也會記得':'四個拿法對不起來，請再按「方向不對」重做一次')}drawLive()};
+$('lvF').onclick=()=>{lv.off();if(fitting){fitting=null;skip=true;lv.hold(...mineUp())}else fitting=[];drawLive()};
 // 漏過轉動，又一次跳過兩段以上：中間的分段時間不準，不能拿來分析
 function took(r){if(sl.lost&&r.stage-(sl.last?.stage||0)>1)sl.bad=true;if(r.done&&sl.bad){noParts(r.t.reduce((a,b)=>a+b,0));return}sl.now=Math.min(3,r.stage);sl.last=r;if(r.done)finish(r.t,r.p,r.v.map((v,i)=>v?K.find(mine(),v,i?'pll':'oll'):null),K.dissect(CASES,r,sl.lost))}
 function drawGo(){$('goNext').hidden=!go.on;$('goS').textContent=goT?goT+(heardN?`${/[。…]$/.test(goT)?'':'。'}收到 ${heardN} 下，剛才是${heardT}。`:go.on?'。轉一下方塊，這裡會顯示收到什麼。':'')+(go.on?'下一步：按下面的按鈕，照題目打亂，再開始解。':''):(go.can?'連上之後，每一步停多久都會自動記錄，不用自己按。':'iPhone 的瀏覽器不能連藍牙方塊，要用 App。電腦或 Android 可以用 Chrome 連。沒連也能用，自己按就好。');$('goB').hidden=!go.can;$('goOn').hidden=go.on;$('goOn').disabled=go.busy&&!go.on;$('goSet').hidden=$('goOff').hidden=!go.busy}
