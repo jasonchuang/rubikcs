@@ -1,7 +1,7 @@
 // 進階版（docs/pro）的測試。執行：node --test
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', 'docs', f), 'utf8');
-const { C, F, FL, K, G, A } = new Function('window', `${['algs.js', 'easy/core.js', 'teen/cfop.js', 'teen/flow.js', 'pro/coach.js', 'pro/gocube.js'].map(read).join(';')};const A=window.CUBE_ALGS.sets,C=cubeCore(),F=cfopCore(C,A),FL=flowCore(C,F);return{C,F,FL,K:coachCore(C,F,FL),G:goCore(),A}`)({});
+const { C, F, FL, K, G, T, A } = new Function('window', `${['algs.js', 'easy/core.js', 'teen/cfop.js', 'teen/flow.js', 'pro/coach.js', 'pro/gocube.js', 'pro/live.js'].map(read).join(';')};const A=window.CUBE_ALGS.sets,C=cubeCore(),F=cfopCore(C,A),FL=flowCore(C,F);return{C,F,FL,K:coachCore(C,F,FL),G:goCore(),T:tiltCore(C),A}`)({});
 const cases = A.filter(s => s.id !== 'base').flatMap(s => s.groups.flatMap(g => g.cases.map(c => ({ ...c, set: s.id })))), by = Object.fromEntries(cases.map(c => [c.id, c]));
 const blank = o => ({ base: 5, mode: 'full', goal: 30, drills: {}, stall: {}, skip: {}, solves: [], cal: null, ...o });
 // 每條公式都用同一個手速轉，slow 指定的除外
@@ -132,4 +132,28 @@ test('十字練習：2、3、4 塊的示範都做得到，而且是最短', () =
   for (let i = 0; i < 24; i++) { const n = 2 + i % 3, base = i % 6, s = F.runAll(C.solved, F.scramble()), x = K.crossTask(s, base, n); if (!x) continue;
     assert.equal(x.ks.length, n); assert.equal(x.v[31], base); const z = F.runAll(x.v, x.path); assert.ok(K.crossDone(z, x.ks)); assert.ok(!K.crossDone(x.v, x.ks)); assert.equal(K.crossPath(x.v, x.ks).length, x.path.length);
     const only = K.crossOnly(x.v, x.ks); assert.equal(only.filter(c => c >= 0).length, 6 + n * 2); assert.ok(K.crossDone(F.runAll(only, x.path), x.ks)); }
+});
+
+test('整顆的拿法：讀得懂訊號，只在打開時才收，計時中可以關掉', async () => {
+  const text = t => [...t].map(c => c.charCodeAt(0)), pack = (t, b) => { const h = [0x2A, b.length + 4, t, ...b]; return [...h, h.reduce((a, v) => a + v, 0) & 255, 13, 10]; };
+  const msg = pack(3, text('-120#16000#33#-2500')), r = G.reader();
+  assert.deepEqual(r(msg.slice(0, 20)), []); assert.deepEqual(r(msg.slice(20)), [{ pose: [-120, 16000, 33, -2500] }], '分兩包送也要接得起來');
+  assert.deepEqual(r(pack(3, text('1#2#3'))), []); assert.deepEqual(r(pack(3, text('0#0#0#0'))), []);
+  const sent = [], got = [], w = { webkit: { messageHandlers: { gocube: { postMessage: m => sent.push(m.send?.[0]) } } } };
+  const link = new Function('window', 'navigator', read('pro/gocube.js') + ';return goLink')(w, {})(C, { say() {}, turn() {}, ready() {}, pose: q => got.push(q) });
+  link.connect(); w.goCube('connected'); link.tilt(true); assert.ok(!sent.includes(0x38), '還沒讀到方塊的樣子前不打開'); link.solved();
+  link.tilt(true); link.tilt(true); assert.equal(sent.filter(v => v === 0x38).length, 1); w.goCube('data', msg); link.tilt(false); assert.equal(sent.at(-1), 0x37); w.goCube('data', msg); assert.equal(got.length, 1);
+  link.tilt(true); w.goCube('closed', 'lost'); link.connect(); w.goCube('connected'); link.solved(); link.tilt(true); assert.equal(sent.filter(v => v === 0x38).length, 3, '重新連線後會再打開'); w.goCube('closed', 'user');
+});
+test('整顆的拿法：不管感應器怎麼裝，四個拿法就能找出方向', () => {
+  assert.equal(T.ALL.length, 24); const rnd = () => T.unit([0, 0, 0, 0].map(() => Math.random() * 2 - 1));
+  for (let i = 0; i < 300; i++) {
+    // 真的擺法 real 換成感應器會回報的值：任意的裝法和任意的起始朝向
+    const m = { inv: i % 2, b: i % 24 }, world = rnd(), b = T.ALL[m.b];
+    const raw = real => { const v = T.mul(world, T.mul(T.mul(T.inv(b), real), b)); return m.inv ? T.inv(v) : v; };
+    const wob = q => T.mul(T.unit([(Math.random() - .5) * .12, (Math.random() - .5) * .12, (Math.random() - .5) * .12, 1]), q);
+    const f = T.fit(T.ASK.map(a => raw(wob(T.hold(...a))))); assert.deepEqual(f, m);
+    const q = rnd(); assert.ok(T.near(T.pose(f, raw(T.hold(0, 2)), raw(q)), q) > .9999);
+  }
+  assert.equal(T.fit([0, 0, 0, 0].map(() => [0, 0, 0, 1])), null, '沒照著拿就不亂設定');
 });
