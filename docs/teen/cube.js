@@ -2,12 +2,12 @@
 function cubeView(cv,C,HEX){
   const g=cv.getContext('2d'),INK='#14120b',GREY='#a39f92';
   const AX=C.N.map((n,f)=>{const a=C.pos[f*9+4],r=C.pos[f*9+5],d=C.pos[f*9+7];return[r.map((v,i)=>v-a[i]),d.map((v,i)=>v-a[i])]});
-  // turn：{f 轉軸, ls 哪幾層, a 角度}；marks：要標記的格子
-  const me={cells:Array(54).fill(-1),look:{y:.55,p:.5},turn:null,marks:[],draw};let W=0,H=0,ptr=null;
+  // turn：{f 轉軸, ls 哪幾層, a 角度}；marks：要標記的格子；tilt：整顆的擺法（旋轉矩陣的三列），null 是不轉
+  const me={cells:Array(54).fill(-1),look:{y:.55,p:.5},turn:null,marks:[],tilt:null,draw};let W=0,H=0,ptr=null;
   new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);draw()}).observe(cv);
   function draw(){
-    if(!W||!H)return;const {y,p}=me.look,sy=Math.sin(y),cy=Math.cos(y),sp=Math.sin(p),cp=Math.cos(p),D=13,eye=[sy*cp*D,sp*D,cy*cp*D],k=Math.min(W,H)*2.45;
-    const pr=v=>{const x=v[0]*cy-v[2]*sy,q=v[0]*sy+v[2]*cy,Y=v[1]*cp-q*sp,z=v[1]*sp+q*cp,s=k/(D-z);return[W/2+x*s,H/2-Y*s]};
+    if(!W||!H)return;const {y,p}=me.look,sy=Math.sin(y),cy=Math.cos(y),sp=Math.sin(p),cp=Math.cos(p),D=13,R=me.tilt,far=[sy*cp*D,sp*D,cy*cp*D],eye=R?far.map((_,i)=>R[0][i]*far[0]+R[1][i]*far[1]+R[2][i]*far[2]):far,lean=v=>R?R.map(r=>C.dot(r,v)):v,k=Math.min(W,H)*2.45;
+    const pr=u=>{const v=lean(u),x=v[0]*cy-v[2]*sy,q=v[0]*sy+v[2]*cy,Y=v[1]*cp-q*sp,z=v[1]*sp+q*cp,s=k/(D-z);return[W/2+x*s,H/2-Y*s]};
     g.clearRect(0,0,W,H);
     const t=me.turn,n=C.N[t?t.f:0],a=t?t.a:0,ca=Math.cos(a),sa=Math.sin(a),id=v=>v;
     const rot=v=>{const d=C.dot(v,n);return v.map((e,i)=>{const j=(i+1)%3,l=(i+2)%3;return e*ca+(n[j]*v[l]-n[l]*v[j])*sa+n[i]*d*(1-ca)})};
@@ -16,7 +16,7 @@ function cubeView(cv,C,HEX){
     const sees=(T,o,m)=>C.dot(T(m),eye.map((e,i)=>e-T(o)[i]))>0;
     const part=(test,T,caps)=>{
       for(const [at,c] of caps){const o=n.map(e=>e*at),m=n.map(e=>e*c);if(sees(T,o,m)){g.fillStyle='#2b2820';poly(quad(o,...AX[t.f],1.5,T),.05)}}
-      C.pos.forEach((c,i)=>{if(!test(c))return;const f=i/9|0,m=C.N[f],o=c.map((e,j)=>e+m[j]*.5);if(!sees(T,o,m))return;const [u,v]=AX[f],w=T(m),x=me.cells[i];
+      C.pos.forEach((c,i)=>{if(!test(c))return;const f=i/9|0,m=C.N[f],o=c.map((e,j)=>e+m[j]*.5);if(!sees(T,o,m))return;const [u,v]=AX[f],w=lean(T(m)),x=me.cells[i];
         g.fillStyle=INK;poly(quad(o,u,v,.51,T),.02);g.fillStyle=x<0?GREY:HEX[x];poly(quad(o,u,v,.445,T),.13);
         const dim=Math.max(0,.17-.27*(w[1]*.65+w[2]*.3+w[0]*.02));if(dim){g.fillStyle=`rgba(20,15,0,${dim.toFixed(3)})`;poly(quad(o,u,v,.445,T),.13)}
         if(me.marks.includes(i)){g.fillStyle=INK;poly(quad(o,u,v,.21,T),.5);g.fillStyle='#fff';poly(quad(o,u,v,.125,T),.5)}})};
