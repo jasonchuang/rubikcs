@@ -145,17 +145,19 @@ test('整顆的拿法：讀得懂訊號，只在打開時才收，計時中可�
   link.tilt(true); link.tilt(true); assert.equal(sent.filter(v => v === 0x38).length, 1); w.goCube('data', msg); link.tilt(false); assert.equal(sent.at(-1), 0x37); w.goCube('data', msg); assert.equal(got.length, 1);
   link.tilt(true); w.goCube('closed', 'lost'); link.connect(); w.goCube('connected'); link.solved(); link.tilt(true); assert.equal(sent.filter(v => v === 0x38).length, 3, '重新連線後會再打開'); w.goCube('closed', 'user');
 });
-test('整顆的拿法：不管感應器怎麼裝，四個拿法就能找出方向', () => {
+test('整顆的拿法：不管感應器怎麼裝、平常哪一色朝下，四個拿法就能找出方向', () => {
   assert.equal(T.ALL.length, 24); const rnd = () => T.unit([0, 0, 0, 0].map(() => Math.random() * 2 - 1));
+  assert.deepEqual(T.asks(0, 2), [[0, 2], [0, 1], [5, 0], [4, 2]]);
   for (let i = 0; i < 300; i++) {
     // 真的擺法 real 換成感應器會回報的值：任意的裝法和任意的起始朝向
-    const m = { inv: i % 2, b: i % 24 }, world = rnd(), b = T.ALL[m.b];
+    const base = i % 6, ask = T.asks((base + 3) % 6, base % 3 === 2 ? 0 : 2), m = { inv: i % 2, b: i % 24 }, world = rnd(), b = T.ALL[m.b];
     const raw = real => { const v = T.mul(world, T.mul(T.mul(T.inv(b), real), b)); return m.inv ? T.inv(v) : v; };
     const wob = q => T.mul(T.unit([(Math.random() - .5) * .12, (Math.random() - .5) * .12, (Math.random() - .5) * .12, 1]), q);
-    const f = T.fit(T.ASK.map(a => raw(wob(T.hold(...a))))); assert.deepEqual(f, m);
-    const q = rnd(); assert.ok(T.near(T.pose(f, raw(T.hold(0, 2)), raw(q)), q) > .9999);
+    const f = T.fit(ask, ask.map(a => raw(wob(T.hold(...a))))); assert.deepEqual(f, m);
+    // 對齊時用自己的拿法，之後任何擺法都要一樣
+    const H = T.hold(...ask[0]), q = rnd(); assert.ok(T.near(T.pose(f, H, raw(H), raw(q)), q) > .9999);
   }
-  assert.equal(T.fit([0, 0, 0, 0].map(() => [0, 0, 0, 1])), null, '沒照著拿就不亂設定');
+  assert.equal(T.fit(T.asks(2, 0), [0, 0, 0, 0].map(() => [0, 0, 0, 1])), null, '沒照著拿就不亂設定');
 });
 
 // 解一整顆：每一下 200 毫秒，slow(第幾下, 段) 另外多停多久
