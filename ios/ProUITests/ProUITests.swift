@@ -81,7 +81,6 @@ final class ProUITests: XCTestCase {
                 .press(forDuration: 0.05, thenDragTo: web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
             sleep(2)
         }
-        snap("4-scrolled")
         XCTAssertTrue(connect.isHittable, "畫面捲不動")
         connect.tap()
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
