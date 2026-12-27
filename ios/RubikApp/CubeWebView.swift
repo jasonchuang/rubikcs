@@ -117,7 +117,8 @@ struct CubeWebView: UIViewRepresentable {
           if (type === 'name') { name = value; return; }
           if (type === 'connected') reset();
           if (type === 'data') count(value);
-          if (type === 'connected' || type === 'data') draw();
+          // 拿法訊號（種類 3）每秒十幾則，不必每則都更新文字
+          if (type === 'connected' || type === 'data' && value[2] !== 3) draw();
           page(type, value);
         };
       }
