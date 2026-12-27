@@ -14,8 +14,11 @@ struct CubeWebView: UIViewRepresentable {
         config.userContentController.add(context.coordinator, name: "app")
         if !BundledSite.isEasy { config.userContentController.add(context.coordinator.goCube, name: "gocube") }
         config.userContentController.add(context.coordinator.speaker, name: "speech")
+        config.userContentController.add(context.coordinator.ticker, name: "tick")
         config.userContentController.addUserScript(
             WKUserScript(source: Speaker.shim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.userContentController.addUserScript(
+            WKUserScript(source: Ticker.shim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.addUserScript(
             WKUserScript(source: Self.bridge, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
@@ -32,6 +35,7 @@ struct CubeWebView: UIViewRepresentable {
         #endif
         context.coordinator.goCube.webView = view
         context.coordinator.speaker.webView = view
+        context.coordinator.ticker.webView = view
         view.load(URLRequest(url: BundledSite.home))
         return view
     }
@@ -128,6 +132,7 @@ struct CubeWebView: UIViewRepresentable {
     final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler {
         let goCube = GoCubeLink()
         let speaker = Speaker()
+        let ticker = Ticker()
         private let haptic = UINotificationFeedbackGenerator()
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -164,12 +169,14 @@ struct CubeWebView: UIViewRepresentable {
         func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
             goCube.disconnect()
             speaker.stop()
+            ticker.stop()
         }
 
         /// 記憶體不足時系統會關掉網頁，重新載入就會接回存好的進度。
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
             goCube.disconnect()
             speaker.stop()
+            ticker.stop()
             webView.reload()
         }
     }
