@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">突破 40 秒</string>
+    <!-- 狀態列接網頁最上面的底色，下方按鍵列接最下面的底色 -->
+    <color name="top">#1B46D1</color>
+    <color name="bottom">#FFFFFF</color>
+</resources>

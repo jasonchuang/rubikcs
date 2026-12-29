@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">魔術方塊</string>
+    <!-- 狀態列接網頁最上面的底色，下方按鍵列接最下面的底色 -->
+    <color name="top">#1450DC</color>
+    <color name="bottom">#FFFFFF</color>
+</resources>

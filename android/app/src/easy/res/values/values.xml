@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">方塊小幫手</string>
+    <!-- 狀態列接網頁最上面的底色，下方按鍵列接最下面的底色 -->
+    <color name="top">#3FB8FF</color>
+    <color name="bottom">#5FD068</color>
+</resources>

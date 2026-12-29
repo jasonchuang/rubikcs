@@ -2,4 +2,10 @@ ios/build/
 ios/result.xcresult
 ios/shots/
 xcuserdata/
+android/.gradle/
+android/**/build/
+android/local.properties
+android/shots/
+*.apk
+*.keystore
 .DS_Store

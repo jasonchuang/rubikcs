@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+// 三個 App 共用 src/main 的程式，直接內附 repo 的 docs 資料夾。
+// 差別只有名稱、圖示、顏色、權限（src/easy、src/full、src/pro）和從哪一頁開始。
+android {
+    namespace 'io.github.jasonchuang.rubikcs'
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 26
+        targetSdk 35
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName '1.0'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDirs = ['src/main/assets', '../../docs']
+
+    flavorDimensions 'version'
+    productFlavors {
+        easy {
+            applicationId 'io.github.jasonchuang.rubikcs.easy'
+            buildConfigField 'String', 'START_PAGE', '"/easy/index.html"'
+        }
+        pro {
+            applicationId 'io.github.jasonchuang.rubikcs.pro'
+            buildConfigField 'String', 'START_PAGE', '"/pro/index.html"'
+        }
+        full {
+            applicationId 'io.github.jasonchuang.rubikcs'
+            buildConfigField 'String', 'START_PAGE', '"/index.html"'
+        }
+    }
+}
