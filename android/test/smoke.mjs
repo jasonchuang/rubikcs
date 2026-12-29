@@ -94,7 +94,7 @@ const suites = {
     await wait(3000);
     shot('easy-2');
     await back();
-    check(await app.has('開始拍') && await app.js(`!document.getElementById('vid').srcObject`), '返回鍵回到首頁並關掉鏡頭');
+    check(await until(async () => await app.has('開始拍') && await app.js(`!!window.appBack && !document.getElementById('vid').srcObject`)), '返回鍵回到首頁並關掉鏡頭');
     await back();
     check(!top().includes(id + '/'), '在首頁按返回鍵會離開');
     noErrors('懶人版');

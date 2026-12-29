@@ -82,9 +82,9 @@ window.appBack = () => {
     if (goHome.hidden) return false;
     goHome.click();
   } else if (location.pathname.startsWith('/easy/')) {
-    if (page === 'home') return false;
-    stopCam();
-    show('home');
+    if (!document.getElementById('home').hidden) return false;
+    // 網頁沒有對外開放回首頁的方法；重新載入會關掉鏡頭、回到首頁，轉到第幾步也有存
+    location.reload();
   } else {
     // 突破 40 秒的練習畫面也算在「今天」這一格裡，所以要看首頁是不是真的顯示著
     const inside = location.pathname.startsWith('/pro/') && document.getElementById('home').hidden;
