@@ -42,6 +42,7 @@ jobs:
       - name: 畫面
         if: always()
         run: |
+          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1
           for f in shots/*.png; do
             [ -e "$f" ] || continue
             echo "=== $f"
