@@ -1,5 +1,5 @@
 // 在模擬器上實際操作三個 App：安裝測試版，透過 WebView 的除錯介面按按鈕、讀畫面。
-// 用法：先 ./gradlew assembleDebug 並開好模擬器，再執行 node test/smoke.mjs（Node 22 以上）
+// 用法：先 ./gradlew assembleDebug 並開好模擬器，再執行 node smoke/smoke.mjs（Node 22 以上）
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, writeFileSync} from 'node:fs';
 
