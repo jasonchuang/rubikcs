@@ -43,6 +43,12 @@ function coachCore(C,F,FL){
   const SHARE=[.13,.52,.15,.2],MIN={solve:3,drill:3};
   // 分段合理才拿來分析。十字佔一半以上、F2L 幾乎沒花時間、OLL 和 PLL 都是零，多半是漏了訊號
   const sane=x=>{const n=x.t.reduce((a,b)=>a+b,0);return x.t[0]<n*.5&&x.t[1]>n*.15&&!(x.t[2]<300&&x.t[3]<300)};
+  // ---- 個人紀錄 ----
+  const sum=x=>x.t.reduce((a,b)=>a+b,0),best=l=>l.filter(sane).reduce((a,x)=>!a||sum(x)<sum(a)?x:a,null);
+  // 新的一顆 x 有沒有破紀錄。第一顆沒有可以比的，不算。under：第一次低於幾秒
+  function record(old,x){const b=best(old);if(!b||!sane(x)||sum(x)>=sum(b))return null;const n=sum(x),was=sum(b);return{ms:n,was,under:[60,50,45,40,35,30,25,20,15,10].filter(v=>n<v*1000&&was>=v*1000).at(-1)||0}}
+  // 只留最近 n 顆，但最快的那顆一直留著
+  function trim(l,n){const o=l.slice(-n),b=best(l);return!b||o.includes(b)?o:[b,...o.slice(1)]}
   function report(cases,S){
     const sv=S.solves.filter(sane).slice(-12),k=S.mode==='two'?2:1,{my,list}=rank(cases,S),of=s=>list.filter(x=>x.c.set===s);
     const need={solve:Math.max(0,MIN.solve-sv.length),drill:['f2l','oll','pll'].reduce((n,s)=>n+Math.max(0,MIN.drill-of(s).length),0)};
@@ -87,13 +93,25 @@ function coachCore(C,F,FL){
     for(;;){const next=[];for(const p of l){const kp=key(p);for(let i=0;i<18;i++){const q=p.map(x=>M[i][x]),kq=key(q);if(from.has(kq))continue;from.set(kq,[kp,i]);if(kq===end){const o=[];for(let k=kq;from.get(k);k=from.get(k)[0])o.unshift(EASY[from.get(k)[1]]);return o}next.push(q)}}l=next}}
   // 出一題：選最好下手的 n 塊和拿法。回傳 {v, front, ks, path}；已經都好了就是 null
   function crossTask(s,base,n){
-    if(n===4){const r=F.solve(s,base,'full');return r.groups[0]?.st===0?{v:r.start,front:r.front,ks:[0,1,2,3],path:r.groups[0].t}:null}
+    if(n===4){let r;try{r=F.solve(s,base,'full')}catch{return null}return r.groups[0]?.st===0?{v:r.start,front:r.front,ks:[0,1,2,3],path:r.groups[0].t}:null}
     let best=null;for(let f=0;f<6;f++)if(f%3!==base%3){const v=C.hold((base+3)%6,f).ix.map(i=>s[i]);
       for(let b=1;b<16;b++){const ks=[0,1,2,3].filter(k=>b>>k&1);if(ks.length!==n)continue;const path=crossPath(v,ks);if(!path.length)continue;const c=(path.length<2?9:path.length)+path.reduce((a,t)=>a+COST[t[0]],0)*.3;if(!best||c<best.c)best={v,front:f,ks,path,c}}}
     return best}
   // 只留下中心和要看的那幾塊的顏色，其他變成 -1
   const crossOnly=(v,ks)=>{const keep=new Set([4,13,22,31,40,49]);for(const k of ks){const [a,b]=PAIR.find(([a,b])=>v[a]===v[31]&&v[b]===side(v,k));keep.add(a);keep.add(b)}return v.map((c,i)=>keep.has(i)?c:-1)};
   const crossDone=(v,ks)=>ks.every(k=>home(v,k));
+
+  // 限時想：答對而且在時限內就縮短一點，沒想出來就放寬。單位毫秒
+  const LIM={2:[10000,4000],3:[15000,7000],4:[20000,12000]};
+  function crossLim(now,lv,ok,ms){const [from,to]=LIM[lv],l=now||from;return Math.round(!ok?Math.min(30000,l*1.1):ms<=l?Math.max(to,l*.93):l)}
+  // h：做過的題 [幾塊, 想多久, 對不對]。回傳剛開始和最近各 10 題的平均
+  function crossTrend(h,lv){const l=h.filter(x=>x[0]===lv&&x[2]).map(x=>x[1]);return l.length<3?null:{n:l.length,now:mean(l.slice(-10)),old:l.length>=15?mean(l.slice(0,Math.min(10,l.length-10))):null}}
+  // 真的解一顆時十字怎麼做的：w 觀察多久、stop 停著多久、n 轉幾步、opt 最短幾步
+  function crossLog(r,w){const n=r.mv.slice(0,r.cut[0]).reduce((a,[m],i,l)=>a+(i&&(l[i-1][0]/3|0)===(m/3|0)?0:1),0);let opt=null;try{const g=F.solve(r.from,r.base,'full').groups[0];opt=g?.st===0?F.join(g.t).length:0}catch{}
+    return{stop:Math.round(r.p[0]),n,...(opt===null?{}:{opt}),...(w>=0&&w<120000?{w:Math.round(w)}:{})}}
+  // 十字慢在哪：rush 沒看完就轉、plan 想不完、moves 多繞路、hand 轉得慢
+  function crossWhy(solves){const l=solves.filter(x=>x.cr&&sane(x)).slice(-5);if(!l.length)return null;const av=k=>{const v=l.map(x=>x.cr[k]).filter(v=>v!==undefined);return v.length?mean(v):null},o={n:l.length,w:av('w'),stop:av('stop'),moves:av('n'),opt:av('opt'),ms:mean(l.map(x=>x.t[0]))};
+    o.k=o.stop>=800?(o.w!==null&&o.w<10000?'rush':'plan'):o.opt!==null&&o.moves-o.opt>=2.5?'moves':'hand';return o}
 
   // ---- 今天練什麼 ----
   function plan(cases,S){
@@ -167,7 +185,7 @@ function coachCore(C,F,FL){
     return own(c,best.a).alg||null}
   // r：solveLog 做完時的結果。回傳 {f 四組 F2L, x 頂層遇到的公式}
   // f：{ms, stop 停著的時間, n 幾下}；x：{id, r 認圖, e 手轉, g 每一步離上一步多久}，轉的不是設定的公式就沒有 e、g，改給 seen
-  function dissect(cases,r,lost){
+  function dissect(cases,r,lost,w){
     const {mv,cut,base,t0}=r,f=[],x=[],hold=C.hold((base+3)%6,(base+1)%6).ix;let s=r.from,done=0,mark=t0,stop=0,n=0;
     mv.slice(0,cut[1]).forEach(([m,t],i)=>{const g=t-(i?mv[i-1][1]:t0);s=C.turn(s,m);if(i<cut[0]){mark=t;return}
       n++;if(g>PAUSE)stop+=g-PAUSE/2;const v=hold.map(j=>s[j]);if(!ok(v,CROSS))return;const k=SLOTS.filter(l=>ok(v,l)).length;if(k>done){f.push({ms:t-mark,stop,n});done=k;mark=t;stop=n=0}});
@@ -176,7 +194,7 @@ function coachCore(C,F,FL){
       const c=cases.find(c=>c.id===id),h=match(mv,a,c.alg,base),t=a?mv[a-1][1]:t0;
       if(h){from=h.end;x.push({id,r:Math.round(h.t[0]-t),e:Math.round(h.t.at(-1)-h.t[0]),g:gaps(h.t).map(Math.round)})}
       else{const l=mv.slice(a,cut[2+k]),i=l.findIndex(([m])=>(m/3|0)!==(base+3)%6),alg=lost?null:seen(c,l,base);x.push({id,r:Math.round((l[Math.max(0,i)]?.[1]??t)-t),...(alg?{seen:alg}:{})})}});
-    return{f:f.map(o=>({ms:Math.round(o.ms),stop:Math.round(o.stop),n:o.n})),x}}
+    return{f:f.map(o=>({ms:Math.round(o.ms),stop:Math.round(o.stop),n:o.n})),x,...(lost?{}:{cr:crossLog(r,w)})}}
 
   // 這一步的手要做什麼動作。指法是推算的，不是量到的
   function move(h,i){const s=h[i],p=h[i-1],fin=x=>x.how!=='手腕';
@@ -198,10 +216,10 @@ function coachCore(C,F,FL){
         if(b?.save>=150)o.push(b);const slow=x.e-count(c.alg)/tps*1000-Math.max(0,b?.save||0);if(slow>=500)o.push({k:'pace',id:x.id,ms:x.e,tps:count(c.alg)/x.e*1000,want:tps,save:slow})}
       if(x.r-goal*.05>=200)o.push({k:'see',id:x.id,ms:x.r,save:x.r-goal*.05})}
     if(v.f?.length){const stop=v.f.reduce((a,x)=>a+x.stop,0),at=v.f.reduce((b,x,i)=>x.stop>v.f[b].stop?i:b,0);if(stop-goal*.18>=300)o.push({k:'look',ms:stop,at,worst:v.f[at].stop,save:stop-goal*.18})}
-    if(v.t[0]-SHARE[0]*goal>=300)o.push({k:'cross',ms:v.t[0],save:v.t[0]-SHARE[0]*goal});
+    if(v.t[0]-SHARE[0]*goal>=300)o.push({k:'cross',cr:v.cr,ms:v.t[0],save:v.t[0]-SHARE[0]*goal});
     o.sort((a,b)=>b.save-a.save);
     // 他要練的是手順：手順能省到 0.3 秒以上就先講手順，其他照能省多少排
     const i=o.findIndex(x=>HAND.includes(x.k)&&x.save>=300);if(i>0)o.unshift(...o.splice(i,1));return o}
   // 練之前和之後：開的處方 {id, i, was, at}，和之後量到的同一步相比
   function after(S,p){const l=(S.drills[p.id]||[]).filter(d=>d.at>p.at&&d.g&&p.i<d.g.length).slice(-5);return l.length?{n:l.length,ms:mean(l.map(d=>p.i<0?d.e:d.g[p.i]))}:null}
-  return{dissect,match,habits,review,after,HAND,mean,median,count,clean,own,one,rank,stall,report,plan,round,expect,tracker,gaps,stageOf,solveLog,solveWatch,SHARE,sane,advise,find,crossTask,crossPath,crossOnly,crossDone,home}}
+  return{crossLim,crossTrend,crossWhy,crossLog,record,best,trim,sum,dissect,match,habits,review,after,HAND,mean,median,count,clean,own,one,rank,stall,report,plan,round,expect,tracker,gaps,stageOf,solveLog,solveWatch,SHARE,sane,advise,find,crossTask,crossPath,crossOnly,crossDone,home}}
