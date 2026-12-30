@@ -41,6 +41,7 @@ class SamplesTest {
 
     private fun find(text: String, seconds: Int = 15): UiObject2 {
         val found = device.wait(Until.findObject(By.textStartsWith(text)), seconds * 1000L)
+        if (found == null) shot("fail-${text.take(6)}")
         assertNotNull("找不到「$text」", found)
         return found
     }
