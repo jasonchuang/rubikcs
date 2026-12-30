@@ -32,6 +32,8 @@ class SamplesTest {
     private val shots = File(context.getExternalFilesDir(null), "shots").apply { mkdirs() }
 
     @Before fun start() {
+        // 模擬器剛開機時，桌面常常沒回應，系統的視窗會擋住我們的 App
+        device.wait(Until.findObject(By.res("android:id/aerr_close")), 1500)?.click()
         context.startActivity(
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

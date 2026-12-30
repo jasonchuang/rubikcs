@@ -4,6 +4,8 @@ P=io.github.jasonchuang.grafika
 adb install -r app/build/outputs/apk/debug/app-debug.apk || exit 1
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || exit 1
 adb shell settings put global hide_error_dialogs 1 # 模擬器的桌面偶爾會沒回應，別讓它的視窗擋住
+adb shell am force-stop com.google.android.apps.nexuslauncher
+sleep 10
 adb logcat -c
 adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner > result.txt
 grep -v '^INSTRUMENTATION_STATUS: \(id\|numtests\|current\|class\|stream\)' result.txt
