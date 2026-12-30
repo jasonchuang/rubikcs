@@ -1,0 +1,46 @@
+name: Grafika Android
+on:
+  push:
+    paths: ['grafika-android/**', '.github/workflows/grafika-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: grafika-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: grafika-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - name: 編譯
+        run: ./gradlew --no-daemon lintRelease assembleDebug assembleDebugAndroidTest assembleRelease
+      - name: 開啟模擬器加速
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: 在模擬器測試
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back virtualscene -camera-front emulated
+          working-directory: grafika-android
+          script: sh test/run.sh
+      - name: 畫面
+        if: always()
+        run: |
+          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1
+          find shots -name '*.png' | sort | while read -r f; do
+            echo "=== $f"
+            echo "IMG:$(convert "$f" -resize 540x -quality 70 jpg:- | base64 -w0)"
+          done

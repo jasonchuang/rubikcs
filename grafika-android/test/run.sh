@@ -1,0 +1,11 @@
+#!/bin/sh
+# 模擬器開好之後：安裝、跑全部範例、把截圖拿出來
+P=io.github.jasonchuang.grafika
+adb install -r app/build/outputs/apk/debug/app-debug.apk || exit 1
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || exit 1
+adb logcat -c
+adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner > result.txt
+grep -v '^INSTRUMENTATION_STATUS: \(id\|numtests\|current\|class\|stream\)' result.txt
+adb pull /sdcard/Android/data/$P/files/shots shots
+adb logcat -d | grep -E 'GrafikaTest|Grafika |AndroidRuntime|Media3Effect|CameraX.* E ' | tail -150
+grep -q '^OK (' result.txt
