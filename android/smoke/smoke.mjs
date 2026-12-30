@@ -96,7 +96,8 @@ const suites = {
     await back();
     check(await until(async () => await app.has('開始拍') && await app.js(`!!window.appBack && !document.getElementById('vid').srcObject`)), '返回鍵回到首頁並關掉鏡頭');
     await back();
-    check(!top().includes(id + '/'), '在首頁按返回鍵會離開');
+    // 模擬器忙的時候，離開 App 可能要好幾秒
+    check(await until(() => !top().includes(id + '/'), 15000), '在首頁按返回鍵會離開');
     noErrors('懶人版');
     // 不允許相機
     sh(`pm revoke ${id} android.permission.CAMERA`);
