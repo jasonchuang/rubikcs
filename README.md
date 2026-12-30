@@ -11,5 +11,6 @@
 - `docs/algs.js`：公式大全的資料（入門、F2L 41 條、OLL 57 條、PLL 21 條）。圖和動畫都由公式反推，要改公式只改這個檔案。
 - `ios/`：三個 iPhone App，直接內附 `docs`。用 Xcode 打開 `ios/Rubik.xcodeproj`，在上方選「懶人版」（方塊小幫手，從 `docs/easy` 開始）、「突破40秒」（從 `docs/pro` 開始）或「完整版」（魔術方塊，從 `docs/index.html` 開始）執行。三個 App 共用 `ios/RubikApp` 的程式，可以同時裝。
 - `android/`：同樣三個 App 的 Android 版（方塊小幫手、突破 40 秒、魔術方塊），一樣直接內附 `docs`，可以同時裝，需要 Android 8 以上。`./gradlew assembleDebug` 會編譯三個；`test/smoke.mjs` 在模擬器上實際操作。正式安裝檔的簽章鑰匙不在 repo 裡，換鑰匙簽的檔案不能蓋過舊的更新。
+- `grafika-ios/`：和魔術方塊無關的另一個 App，用 iPhone 重做 Android 圖學範例集 Grafika，見裡面的 README。
 - GoCube 藍牙方塊：在 App（或電腦、Android 的 Chrome）連上後，解題會跟著真方塊走，轉錯會提醒怎麼轉回來。
 - `test/`：公式、解題演算法、顏色辨識和檢查點的測試，用 `node --test` 執行（Node 20 以上）。

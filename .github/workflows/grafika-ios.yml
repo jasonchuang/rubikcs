@@ -1,0 +1,44 @@
+name: Grafika iOS
+on:
+  push:
+    paths: ['grafika-ios/**', '.github/workflows/grafika-ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: grafika-ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26   # 要 arm64：Intel 主機的模擬器沒有 Metal
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: grafika-ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: 編譯 iPhone 實機版（不簽章）
+        run: |
+          xcodebuild -version
+          xcodebuild build -project Grafika.xcodeproj -scheme Grafika -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+          plutil -p build/Build/Products/Release-iphoneos/Grafika.app/Info.plist
+      - name: 在模擬器測試
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          xcrun simctl list devices | grep "$id"
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id"
+          xcodebuild test -project Grafika.xcodeproj -scheme Grafika -destination "id=$id" -derivedDataPath build \
+            -parallel-testing-enabled NO -resultBundlePath result.xcresult -quiet
+      - name: 測試結果與畫面
+        if: always()
+        run: |
+          xcrun xcresulttool get test-results tests --path result.xcresult | jq -r '.. | objects | select(.nodeType? | IN("Test Case","Failure Message")) | "\(.nodeType): \(.name) \(.result // "") \(.duration // "")"' || true
+          xcrun xcresulttool export attachments --path result.xcresult --output-path shots >/dev/null || true
+          # 縮小後印在紀錄裡，沒辦法下載附件時也看得到畫面
+          jq -r '.[] | .attachments[] | select(.suggestedHumanReadableName | test("png")) | "\(.exportedFileName)\t\(.suggestedHumanReadableName)"' shots/manifest.json |
+          while IFS=$'\t' read -r file name; do
+            echo "=== $name"
+            sips -s format jpeg -s formatOptions 60 -Z 1100 "shots/$file" --out shot.jpg >/dev/null 2>&1 && echo "IMG:$(base64 -i shot.jpg | tr -d '\n')"
+          done
