@@ -95,10 +95,9 @@ final class RubikUITests: XCTestCase {
         XCTAssertTrue(links["中學生版"].waitForExistence(timeout: slow), "沒有回到首頁")
         links["中學生版"].tap()
         XCTAssertTrue(button("掃描我的方塊").waitForExistence(timeout: slow), "中學生版沒有打開")
-        sleep(2)
+        // 網頁載入後，慢的模擬器可能還要好幾秒才把舊畫面換掉，這時按下去會按到舊畫面
+        sleep(20)
         snap("8-teen")
-        // 截圖會讓慢的模擬器停住一下，馬上按有時不算數
-        sleep(3)
         links["初學者版"].tap()
         XCTAssertTrue(button(startingWith: "幫我解開").waitForExistence(timeout: slow), "沒有回到首頁")
     }
