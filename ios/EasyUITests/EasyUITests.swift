@@ -9,7 +9,8 @@ final class EasyUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.resetAuthorizationStatus(for: .camera)
+        // 只有鏡頭那一項需要重設權限；慢的模擬器偶爾會在這裡逾時，其他測試不必冒這個險
+        if name.contains("Camera") { app.resetAuthorizationStatus(for: .camera) }
         app.launch()
         XCTAssertTrue(button("開始拍").waitForExistence(timeout: slow), "沒有直接打開懶人版")
         sleep(3)
@@ -40,7 +41,6 @@ final class EasyUITests: XCTestCase {
         XCTAssertTrue(button("拍這面").waitForExistence(timeout: slow))
         // 鏡頭打不開的話，12 秒內會改成「拍照」和其他方法
         sleep(20)
-        snap("2-camera")
         XCTAssertTrue(button("拍這面").exists, "鏡頭沒有打開")
         XCTAssertFalse(button("再試鏡頭").exists, "鏡頭沒有打開")
     }
