@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: {n: [1, 2, 3, 4, 5, 6]}
+      matrix: {n: [1, 2, 3, 4, 5, 6, 7, 8]}
     defaults:
       run:
         working-directory: android
@@ -42,3 +42,12 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back emulated
           working-directory: android
           script: node smoke/smoke.mjs
+      - name: 畫面
+        if: always()
+        run: |
+          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1
+          for f in shots/*.png; do
+            [ -e "$f" ] || continue
+            echo "=== $f"
+            echo "IMG:$(convert "$f" -resize 540x -quality 60 jpg:- | base64 -w0)"
+          done

@@ -8,11 +8,9 @@ const sh = c => adb('shell', c).toString().trim();
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 const ID = 'io.github.jasonchuang.rubikcs';
 mkdirSync('shots', {recursive: true});
-// 慢的模擬器有時會跳出「Pixel Launcher isn't responding」，蓋住 App、吃掉返回鍵，和我們的 App 無關
-sh('settings put global hide_error_dialogs 1');
 
 let app, failed = 0;
-const check = (ok, name) => { console.log(`${ok ? '通過' : '失敗'}：${name}`); if (!ok) { failed++; shot('fail-' + failed); } };
+const check = (ok, name) => { console.log(`${ok ? '通過' : '失敗'}：${name}`); if (!ok) { failed++; console.log('   ' + focus()); shot('fail-' + failed); } };
 const shot = name => writeFileSync(`shots/${name}.png`, adb('exec-out', 'screencap', '-p'));
 
 async function until(f, ms = 60000) {
@@ -78,18 +76,26 @@ async function open(id) {
   await until(() => app.js('document.readyState === "complete" && !!window.appBack'));
   await wait(1500);
 }
-const back = async () => { sh('input keyevent 4'); await wait(1500); };
+const back = async () => { clearLauncher(); sh('input keyevent 4'); await wait(1500); };
 const top = () => sh('dumpsys activity activities').split('\n').find(l => /topResumedActivity|mResumedActivity/.test(l)) ?? '';
-/** 模擬器說開好了，桌面卻可能還沒啟動。沒有桌面時，任何 App 都離不開，所以先等桌面穩定出現。 */
+/** 現在接收按鍵的視窗 */
+const focus = () => sh('dumpsys window').split('\n').find(l => l.includes('mCurrentFocus'))?.trim() ?? '';
+/** 慢的模擬器有時會跳出「Pixel Launcher isn't responding」，蓋住 App、吃掉返回鍵。只關桌面的，我們的 App 沒回應時仍然算失敗。 */
+function clearLauncher() {
+  const stuck = focus().match(/Application Not Responding: (\S*launcher)/i);
+  if (stuck) { console.log('   關掉模擬器桌面沒有回應的視窗'); sh('am force-stop ' + stuck[1]); }
+  return !!stuck;
+}
+/** 模擬器說開好了，桌面卻可能還沒啟動。沒有桌面時，任何 App 都離不開，所以先等桌面穩定出現。不送按鍵，免得還沒準備好的桌面因此沒有回應。 */
 async function desktop() {
-  let calm = 0;
+  let since = 0;
   const ok = await until(() => {
-    if (/launcher/i.test(top())) return ++calm >= 6;
-    calm = 0;
-    sh('input keyevent 3');
+    if (!clearLauncher() && /launcher/i.test(focus())) { since ||= Date.now(); return Date.now() - since > 8000; }
+    since = 0;
+    sh('am start -a android.intent.action.MAIN -c android.intent.category.HOME');
     return false;
   }, 180000);
-  if (!ok) throw new Error('模擬器的桌面沒有啟動，和 App 無關。前景：' + top());
+  if (!ok) throw new Error('模擬器的桌面沒有啟動，和 App 無關。' + focus());
 }
 const camera = () => until(() => app.js(`document.getElementById('vid').videoWidth > 0 && !document.getElementById('vid').paused`), 40000);
 const noErrors = name => check(!app.errors.length, `${name}沒有程式錯誤 ${app.errors.join('\n')}`);
