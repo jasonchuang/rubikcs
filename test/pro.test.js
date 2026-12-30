@@ -184,3 +184,21 @@ test('手順教練：習慣和前後比較', () => {
   const b = K.habits(cases, S); assert.ok(b.list.length > 1); assert.ok(b.list[0].ms > b.list.at(-1).ms);
   assert.equal(K.after(S, { id: 'PT', i: 1, at: 20 }), null); S.drills.PT.push({ r: 1, e: 1, at: 30, g: t.map(() => 250) }); assert.deepEqual(K.after(S, { id: 'PT', i: 1, at: 20 }), { n: 1, ms: 250 });
 });
+
+test('個人紀錄：第一顆不算，漏訊號的不算，最快的一顆不會被擠掉', () => {
+  const v = n => ({ t: [n * .15, n * .5, n * .15, n * .2] }), bad = { t: [9000, 100, 0, 0] };
+  assert.equal(K.record([], v(30000)), null); assert.equal(K.record([bad], v(30000)), null); assert.equal(K.record([v(30000)], v(30000)), null); assert.equal(K.record([v(30000)], bad), null);
+  const r = K.record([v(41000), v(36000), bad], v(33900)); assert.equal(Math.round(r.was), 36000); assert.equal(r.under, 35); assert.equal(K.record([v(34000)], v(33000)).under, 0); assert.equal(K.record([v(41000)], v(29000)).under, 30);
+  const l = [v(20000), ...Array.from({ length: 10 }, () => v(40000))], o = K.trim(l, 5); assert.equal(o.length, 5); assert.equal(o[0], l[0]); assert.equal(K.trim(l.slice(1), 5).length, 5);
+});
+
+test('十字：時限照成績縮短或放寬，看得出有沒有進步', () => {
+  let l = 0; l = K.crossLim(l, 2, true, 5000); assert.equal(l, 9300); assert.equal(K.crossLim(l, 2, true, 9900), 9300, '想對但超時不變'); assert.ok(K.crossLim(l, 2, false, 5000) > 9300);
+  for (let i = 0; i < 60; i++) l = K.crossLim(l, 2, true, 1); assert.equal(l, 4000); for (let i = 0; i < 60; i++) l = K.crossLim(l, 4, false, 1); assert.equal(l, 30000);
+  assert.equal(K.crossTrend([[2, 1, 1]], 2), null); const h = Array.from({ length: 20 }, (_, i) => [2, i < 10 ? 9000 : 5000, 1]); assert.deepEqual(K.crossTrend([...h, [2, 99999, 0], [3, 1, 1]], 2), { n: 20, now: 5000, old: 9000 });
+});
+test('十字：從真的解題看出慢在哪裡', () => {
+  for (let i = 0; i < 12; i++) { const x = solveOf(); if (!x.groups[0] || x.groups[0].st !== 0) continue; const slow = i % 2, r = play(x, (k, j) => slow && k === 0 && j === 2 ? 2000 : 0), d = K.dissect(cases, r, false, 6000);
+    assert.equal(d.cr.n, d.cr.opt); assert.equal(d.cr.w, 6000); if (x.groups[0].t.length > 3) assert.equal(d.cr.stop > 1500, !!slow); assert.ok(!K.dissect(cases, r, true).cr); }
+  const w = cr => K.crossWhy([{ t: [5000, 20000, 5000, 5000], cr }]).k; assert.equal(w({ stop: 2000, n: 7, opt: 6, w: 4000 }), 'rush'); assert.equal(w({ stop: 2000, n: 7, opt: 6, w: 15000 }), 'plan'); assert.equal(w({ stop: 100, n: 11, opt: 6 }), 'moves'); assert.equal(w({ stop: 100, n: 7, opt: 6 }), 'hand'); assert.equal(K.crossWhy([]), null);
+});

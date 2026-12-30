@@ -43,6 +43,11 @@ fieldset{border:0;padding:0;margin-bottom:16px}legend{padding:0;font-weight:700;
 /* 每一步的手和手指 */
 .tok.fin{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}.tok.fin>*{position:relative;padding:8px 2px 6px;gap:3px;min-height:76px;align-content:center;border-radius:6px;background:var(--soft)}.top .tok.fin>*{background:var(--deep)}.tok.fin small{font:700 13px/1.25 "Noto Sans TC","PingFang TC",system-ui,sans-serif}.tok.fin .L{box-shadow:inset 6px 0 var(--sky)}.tok.fin .R{box-shadow:inset -6px 0 var(--sky)}.low .tok.fin .L{box-shadow:inset 6px 0 var(--blue)}.low .tok.fin .R{box-shadow:inset -6px 0 var(--blue)}.tok.fin>.bad,.top .tok.fin>.bad{background:var(--hot);color:#11131a}
 #hands{display:grid;grid-template-columns:76px minmax(0,1fr) 76px;gap:10px;align-items:center;min-height:92px;margin-bottom:8px;text-align:center}#hands svg{width:76px;height:84px;display:block}#hands path,#hands rect{fill:var(--deep);stroke:#dfe8ff;stroke-width:1.5}#hands .on{fill:var(--hot);stroke:#fff}
+#cBar{height:8px;background:var(--deep);border-radius:4px;overflow:hidden;margin-bottom:10px}#cBar i{display:block;height:100%;background:var(--hot);transform-origin:left}
+/* 恭喜 */
+#party{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:10}#party i{position:absolute;top:-24px;width:11px;height:17px;border-radius:2px;animation:fall var(--t) cubic-bezier(.3,.2,.7,1) both}
+@keyframes fall{0%{transform:translate(0,0) rotate3d(1,.4,.2,0)}85%{opacity:1}100%{transform:translate(var(--x),108vh) rotate3d(1,.4,.2,var(--r));opacity:0}}
+#won{position:fixed;inset:0;z-index:9;background:var(--blue);color:#fff;display:grid;align-content:center;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));text-align:center;overflow:auto}#won>div{max-width:420px;width:100%;margin:auto}#won .num{font:700 clamp(96px,32vw,160px)/1 var(--num);margin:10px 0 6px}#won p{font-size:18px;text-wrap:balance}#won .row{margin-top:28px}#won button{background:var(--deep);color:#fff;min-height:54px}#won .go{background:#fff;color:#11131a}.best{display:inline-block;background:var(--hot);color:#11131a;border-radius:4px;padding:1px 6px;margin-right:6px;font-size:13px;font-weight:700}
 /* 教練 */
 #coach h1{margin:4px 0 12px}#coach h2{margin-top:30px}#coach .low .in>div:empty+div>h2,#coach .low .in>div:first-child>h2{margin-top:0}#coach .low .in>div:not(:empty)~div>h2{margin-top:30px}.beatline{display:flex;flex-wrap:wrap;gap:4px;margin:16px 0 14px}.beatline span{flex:1 0 40px;min-height:74px;border-radius:6px;background:var(--deep);display:flex;flex-direction:column;justify-content:space-between;padding:8px 4px 6px;text-align:center;font:700 23px/1 var(--num)}.beatline small{font:600 15px/1 var(--num);color:#dfe8ff}.beatline .bad{background:var(--hot);color:#11131a}.beatline .bad small{color:#11131a}
 .how{padding-left:1.3em;margin:12px 0 16px}.how li{margin-bottom:6px}.save{list-style:none;padding:0}.save li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;border-top:1px solid var(--soft);padding:12px 0}.save p{color:var(--dim);font-size:15px}.save>li>b{font:700 26px/1 var(--num);text-align:end}.save button{grid-column:1/-1;justify-self:start;font-size:15px}
@@ -61,7 +66,7 @@ canvas.cube{display:block;width:100%;height:min(52vw,28svh,240px);cursor:grab}
 .run nav{display:none}.run{padding-bottom:0}.run #time .top{min-height:100svh}.run #time .low,.run .away{display:none!important}.run #tPad{min-height:78svh}
 #beat{height:150px;display:grid;place-items:center;font:700 96px/1 var(--num);margin-bottom:10px;background:var(--deep);border-radius:8px}#beat.on{background:#fff;color:#11131a}
 #toast{position:fixed;inset:auto 16px calc(74px + env(safe-area-inset-bottom));z-index:8;max-width:648px;margin:auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:12px 16px}
-@media(prefers-reduced-motion:reduce){#tape{transition:none}}
+@media(prefers-reduced-motion:reduce){#tape{transition:none}#party{display:none}}
 </style>
 </head>
 <body>
@@ -146,17 +151,21 @@ canvas.cube{display:block;width:100%;height:min(52vw,28svh,240px);cursor:grab}
   <div class="row pick" id="cLv" style="margin-bottom:12px"><button data-v="2">2 塊</button><button data-v="3">3 塊</button><button data-v="4">整個十字</button></div>
   <h1 id="cH" style="font-size:clamp(24px,6.6vw,34px)"></h1>
   <div id="cubes"><figure><canvas class="cube" id="cc" role="img" aria-label="從前上方看，可拖曳換角度"></canvas><figcaption>前面和上面</figcaption></figure><figure><canvas class="cube" id="cc2" role="img" aria-label="從後下方看，可拖曳換角度"></canvas><figcaption>後面和下面</figcaption></figure></div>
-  <p id="cS" role="status" style="min-height:52px;text-align:center"></p><div class="tok" id="cT" style="justify-content:center"></div>
-  <div class="row"><button id="cHint"></button><button id="cShow" class="go">看示範</button></div>
-  <div class="row" style="margin-top:8px"><button id="cNo">沒想出來</button><button id="cYes">想對了</button></div>
-  <button id="cClock" class="wide" style="margin-top:8px">計時 15 秒</button>
+  <div id="cBar" aria-hidden="true"><i></i></div><p id="cS" role="status" style="min-height:52px;text-align:center"></p><div class="tok" id="cT" style="justify-content:center"></div>
+  <div class="row" id="cMark" style="margin-bottom:8px" hidden><button id="cNo">沒想對</button><button id="cYes" class="go">想對了</button></div>
+  <div class="row"><button id="cShow">看示範</button><button id="cHint"></button><button id="cReady" class="go"></button></div>
+  <button id="cMine" class="wide" style="margin-top:8px" hidden></button><p id="cAvg" class="sub" style="margin-top:10px;text-align:center"></p>
 </div></div>
 <div class="low"><div class="in">
+  <div id="cWhy"></div>
+  <h2>顏色順序</h2><p id="oQ" role="status" style="min-height:52px;margin-bottom:10px"></p><div id="oC" class="pal" style="grid-template-columns:repeat(4,1fr);margin-bottom:10px" hidden></div><button id="oGo" class="wide" style="margin-bottom:28px">開始</button>
   <h2>怎麼想</h2><p id="cTip" style="margin-bottom:18px"></p>
-  <h2>在真的方塊上做</h2><p id="cReal"></p><p id="cScr" style="font:600 23px/1.4 var(--num);margin:8px 0 12px"></p><button id="cMine" class="wide" hidden>用 GoCube 現在的樣子出題</button>
+  <h2>在真的方塊上做</h2><p id="cReal"></p><p id="cScr" style="font:600 23px/1.4 var(--num);margin:8px 0 12px"></p>
 </div></div></section>
 </main>
 <div id="toast" role="status" hidden></div>
+<div id="won" role="dialog" aria-modal="true" aria-labelledby="wonH" hidden><div><h1 id="wonH">破紀錄了！</h1><div class="num" id="wonT"></div><p id="wonP"></p><div class="row"><button id="wonC">看教練怎麼說</button><button id="wonGo" class="go">再解一顆</button></div></div></div>
+<div id="party" aria-hidden="true"></div>
 <nav aria-label="功能"><div><button data-go="home">今天</button><button data-go="coach">教練</button><button data-go="cross">十字</button><button data-go="algs">公式</button><button data-go="time">整顆計時</button></div></nav>
 <script src="../algs.js"></script>
 <script src="../easy/core.js"></script>
@@ -173,16 +182,16 @@ const C=cubeCore(),SETS=window.CUBE_ALGS.sets,F=cfopCore(C,SETS),FL=flowCore(C,F
 const pretty=t=>t.replaceAll("'",'′'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),sec=(ms,d=1)=>(ms/1000).toFixed(d),num=v=>Number.isFinite(v)&&v>=0,day=()=>{const d=new Date();return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 
 // ---- 資料：只存在這個瀏覽器 ----
-const KEY='cube-pro-v1',NEW=()=>({base:5,mode:'full',goal:25,drills:{},stall:{},alg:{},skip:{},bpm:{},solves:[],cal:null,look:80,cross:{lv:2,ok:0},today:null,rx:[],v:2,click:true});let S=NEW();
+const KEY='cube-pro-v1',NEW=()=>({base:5,mode:'full',goal:25,drills:{},stall:{},alg:{},skip:{},bpm:{},solves:[],cal:null,look:80,cross:{lv:2,ok:0,lim:{},h:[],col:[]},today:null,rx:[],v:2,click:true});let S=NEW();
 const RAW=SETS.filter(s=>s.id!=='base').flatMap(s=>s.groups.flatMap(g=>g.cases.map(c=>({...c,set:s.id,group:g.name})))),RAWID=Object.fromEntries(RAW.map(c=>[c.id,c]));
 try{const d=JSON.parse(localStorage.getItem(KEY))||{};
-  if(CN[d.base])S.base=d.base;if(d.mode==='two')S.mode='two';if([35,30,25,20].includes(d.goal)&&(d.v>=2||d.goal!==30))S.goal=d.goal;S.click=d.click!==false;if([2,3,4].includes(d.cross?.lv))S.cross={lv:d.cross.lv,ok:clamp(d.cross.ok|0,0,4)};if(num(d.look))S.look=clamp(d.look,30,300);if(d.cal&&num(d.cal.r)&&num(d.cal.e))S.cal={r:d.cal.r,e:d.cal.e};
+  if(CN[d.base])S.base=d.base;if(d.mode==='two')S.mode='two';if([35,30,25,20].includes(d.goal)&&(d.v>=2||d.goal!==30))S.goal=d.goal;S.click=d.click!==false;if([2,3,4].includes(d.cross?.lv))S.cross={lv:d.cross.lv,ok:clamp(d.cross.ok|0,0,4),lim:Object.fromEntries([2,3,4].filter(k=>num(d.cross.lim?.[k])).map(k=>[k,clamp(d.cross.lim[k],3000,30000)])),h:(Array.isArray(d.cross.h)?d.cross.h:[]).filter(x=>Array.isArray(x)&&x.length===3&&x.every(num)).slice(-300),col:(Array.isArray(d.cross.col)?d.cross.col:[]).filter(num).slice(-20)};if(num(d.look))S.look=clamp(d.look,30,300);if(d.cal&&num(d.cal.r)&&num(d.cal.e))S.cal={r:d.cal.r,e:d.cal.e};
   for(const id in RAWID){if(d.alg?.[id]){const o=K.own(RAWID[id],String(d.alg[id]));if(o.alg)S.alg[id]=o.alg}
     if(Array.isArray(d.drills?.[id])){const l=d.drills[id].filter(x=>x&&num(x.r)&&num(x.e)).map(x=>({r:x.r,e:x.e,...(Array.isArray(x.g)&&x.g.every(num)?{g:x.g}:{}),...(num(x.at)?{at:x.at}:{})}));if(l.length)S.drills[id]=l}
     if(Number.isInteger(d.stall?.[id]))S.stall[id]=d.stall[id];if(d.skip?.[id])S.skip[id]=1;if(num(d.bpm?.[id]))S.bpm[id]=clamp(d.bpm[id],30,400)}
   if(Array.isArray(d.solves))S.solves=d.solves.filter(x=>x&&x.t?.length===4&&x.t.every(num)).map(x=>({t:x.t,...(x.p?.length===4&&x.p.every(num)?{p:x.p}:{}),...(Array.isArray(x.c)?{c:[0,1].map(i=>RAWID[x.c[i]]?x.c[i]:null)}:{}),at:+x.at||0,
     ...(Array.isArray(x.f)&&x.f.every(o=>o&&num(o.ms)&&num(o.stop)&&num(o.n))?{f:x.f}:{}),
-    ...(Array.isArray(x.x)?{x:x.x.filter(o=>o&&RAWID[o.id]&&num(o.r)).map(o=>({id:o.id,r:o.r,...(num(o.e)&&Array.isArray(o.g)&&o.g.every(num)?{e:o.e,g:o.g}:{}),...(typeof o.seen==='string'&&K.own(RAWID[o.id],o.seen).alg?{seen:o.seen}:{})}))}:{})}));
+    ...(x.cr&&num(x.cr.stop)&&num(x.cr.n)?{cr:{stop:x.cr.stop,n:x.cr.n,...(num(x.cr.opt)?{opt:x.cr.opt}:{}),...(num(x.cr.w)?{w:x.cr.w}:{})}}:{}),...(Array.isArray(x.x)?{x:x.x.filter(o=>o&&RAWID[o.id]&&num(o.r)).map(o=>({id:o.id,r:o.r,...(num(o.e)&&Array.isArray(o.g)&&o.g.every(num)?{e:o.e,g:o.g}:{}),...(typeof o.seen==='string'&&K.own(RAWID[o.id],o.seen).alg?{seen:o.seen}:{})}))}:{})}));
   if(Array.isArray(d.rx))S.rx=d.rx.filter(x=>x&&RAWID[x.id]&&Number.isInteger(x.i)&&x.i>=-1&&num(x.was)&&num(x.at)).slice(-6);
   const t=d.today;if(t&&t.day===day()&&Array.isArray(t.list)&&t.list.every(x=>x&&['check','solve','fix','link','see','look','cross'].includes(x.k)&&[x.id,...(x.ids||[])].every(i=>i===undefined||RAWID[i])))S.today={day:t.day,list:t.list}
 }catch{S=NEW()}
@@ -213,7 +222,8 @@ const PAGES=['home','coach','drill','fix','algs','time','look','cross'];let page
 async function awake(on){try{if(on&&!document.hidden){if(!lock||lock.released)lock=await navigator.wakeLock?.request('screen')}else{await lock?.release();lock=null}}catch{}}
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,3500)}
 function show(p){
-  halt();dStop();idle();drawSnd();clearTimeout(cT);document.activeElement?.blur();page=p;for(const x of PAGES)$(x).hidden=x!==p;const tab={algs:'algs',time:'time',cross:'cross',coach:'coach'}[p]||'home';document.querySelectorAll('nav button').forEach(b=>b.dataset.go===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  halt();dStop();idle();wonOff();drawSnd();clearTimeout(cT);document.activeElement?.blur();page=p;for(const x of PAGES)$(x).hidden=x!==p;const tab={algs:'algs',time:'time',cross:'cross',coach:'coach'}[p]||'home';document.querySelectorAll('nav button').forEach(b=>b.dataset.go===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  co=null;drawCol(`先把旁邊的顏色背熟，找塊時就不用一直看中心。12 題，不到一分鐘。${S.cross.col.length?`上次平均 ${sec(S.cross.col.at(-1),2)} 秒。`:''}`);
   if(p==='home'){drawHome();go.on?$('hNext').before($('goW')):$('stW').after($('goW'))}if(p==='coach')drawCoach();if(p==='algs')drawAlgs();if(p==='time')drawTime();if(p==='cross')newCross();drawTilt();awake(!['home','algs','coach'].includes(p)||p==='home'&&go.on);scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){if(b.closest('nav'))job=null;show(b.dataset.go)}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){halt();if(page==='look')drawLook();if(page==='fix')drawBeat()}else awake(!['home','algs','coach'].includes(page)||page==='home'&&go.on);drawTilt()});
@@ -228,6 +238,19 @@ function sound(hi){if(!S.click||!ac)return;const t=ac.currentTime,o=ac.createOsc
 // 每一拍呼叫 f(第幾拍)；f 回傳 false 就停
 function beats(bpm,f){soundOn();
   beating=true;let n=0,at=performance.now();const tick=()=>{if(!beating)return;const gap=60000/bpm();if(f(n++)===false){beating=false;soundOff();return}at=Math.max(at+gap,performance.now()-gap);beatT=setTimeout(tick,at-performance.now())};tick()}
+
+// ---- 完成的撒花：平常一小把，破個人紀錄才整個畫面 ----
+let partyT=0;
+function party(n){
+  clearTimeout(partyT);$('party').innerHTML=Array.from({length:n},(_,i)=>`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${HEX[i%6]};--x:${Math.random()*120-60|0}px;--r:${(Math.random()<.5?-1:1)*(500+Math.random()*900)|0}deg;--t:${(2+Math.random()*1.4).toFixed(2)}s;animation-delay:${(Math.random()*(n>40?1.2:.4)).toFixed(2)}s"></i>`).join('');
+  partyT=setTimeout(()=>$('party').innerHTML='',4800)}
+let wonAt=0;
+function won(r){
+  $('wonT').textContent=sec(r.ms,2);$('wonP').textContent=`${r.under?`第一次低於 ${r.under} 秒！`:''}比之前最快的 ${sec(r.was,2)} 秒，又快了 ${sec(r.was-r.ms,2)} 秒。`;$('won').hidden=false;wonAt=Date.now();$('wonGo').focus({preventScroll:true});party(110)}
+function wonOff(){if(!$('won').hidden){$('won').hidden=true;party(0)}}
+// 剛按完計時的那一下，不要順便把恭喜畫面關掉
+const wonTap=f=>()=>{if(Date.now()-wonAt>700){wonOff();f?.()}};$('wonGo').onclick=wonTap();$('wonC').onclick=wonTap(()=>show('coach'));
+addEventListener('keydown',e=>{if(e.key==='Escape')wonOff()});
 
 // ---- 今天 ----
 const NAME={check:'公式健檢',solve:'整顆分段計時',look:'F2L 不停轉',cross:'十字預想',see:'限時認圖'},PARTN={hand:'手在轉',look:'認圖案',gap:'停頓'};
@@ -391,8 +414,9 @@ function drawTime(){
   if(go.on)drawPadT();else $('tPad').innerHTML='按住，變暗再放開<small>放開就開始，每做完一段按一下</small>'+(go.can?'<small>GoCube 還沒連上，不會自動停。到「今天」最下面連接</small>':'')+(n?`<small>還有 ${n} 顆</small>`:'');
   $('tHow').textContent=go.on?`照題目打亂，轉完會自動準備好，再轉第一下才開始計時。GoCube 會自己記下${CN[S.base]}色朝下的十字、F2L、OLL、PLL 各花多久，還有每次停頓。`:`底色用${CN[S.base]}色。做完十字按一下，F2L 完成按一下，頂面同色按一下，全部還原再按一下。每按一次大約多花半秒，總秒數會比平常慢一點，看的是比例。跳過的那段連按兩下。`;
   const lastS=S.solves.at(-1),tip1=lastS?.x&&K.sane(lastS)&&K.review(CASES,S,lastS)[0];if(tip1){const w=words(tip1);$('tNext').hidden=false;$('tNext').innerHTML=`<h2>教練：${w.title}</h2><p>${w.what}</p><div class="row"><button class="go">開始練</button><button data-go="coach">看原因和做法</button></div>`;$('tNext').querySelector('.go').onclick=()=>treat(tip1)}else drawNext('tNext',S.solves.slice(-1),'剛才這顆，');
-  $('log').innerHTML=S.solves.length?S.solves.map((x,i)=>[x,i]).slice(-20).reverse().map(([x,i])=>`<li><b>${sec(x.t.reduce((a,b)=>a+b,0),2)}</b><span class="sub">${x.t.map((v,j)=>`${SG[j]} ${sec(v)}`).join('、')}${K.sane(x)?'':'<br>分段不合理，可能漏了訊號，沒有算進分析'}</span><button data-i="${i}" aria-label="刪除這一筆">刪除</button></li>`).join(''):'<li style="display:block" class="sub">解完一顆就會出現在這裡。</li>'}
-function arm(){idle();ts='arm';$('tPad').className='pad held';$('tPad').innerHTML='打亂好了，開始觀察<small>轉第一下就開始計時</small>';drawTilt()}
+  const top1=K.best(S.solves);$('log').innerHTML=S.solves.length?S.solves.map((x,i)=>[x,i]).slice(-20).reverse().map(([x,i])=>`<li><b>${sec(x.t.reduce((a,b)=>a+b,0),2)}</b><span class="sub">${x===top1&&S.solves.length>1?'<span class="best">最快</span>':''}${x.t.map((v,j)=>`${SG[j]} ${sec(v)}`).join('、')}${K.sane(x)?'':'<br>分段不合理，可能漏了訊號，沒有算進分析'}</span><button data-i="${i}" aria-label="刪除這一筆">刪除</button></li>`).join(''):'<li style="display:block" class="sub">解完一顆就會出現在這裡。</li>'}
+let armAt=0;
+function arm(){idle();wonOff();ts='arm';armAt=performance.now();$('tPad').className='pad held';$('tPad').innerHTML='打亂好了，開始觀察<small>想完整個十字再轉，轉第一下就開始計時</small>';drawTilt()}
 // 方塊剛好是題目打亂後的樣子：準備好。太早按、把打亂算進時間的話，也在這裡重來
 const mixed=()=>go.s.join()===goal&&(arm(),true);
 function drawPadT(){$('tPad').innerHTML=`照上面打亂，完成會自動準備<small>自己亂轉的話，打亂完再按這裡</small>${heardN?`<small>已收到 ${heardN} 下，剛才是${heardT}</small>`:''}`}
@@ -405,7 +429,7 @@ function stopCube(t){
   if(t-sl.tap<400)return;
   const ms=sl.tap-t0;go.solved();noParts(ms)}
 function noParts(ms){quiet=Date.now()+600;scr=F.scramble();drawTime();toast(`${sec(ms,2)} 秒。GoCube 漏了幾下轉動，這顆分不出四段，所以沒有記錄`)}
-function finish(t,p,c,d){quiet=Date.now()+600;S.solves.push({t:t.map(Math.round),...(p?{p:p.map(Math.round)}:{}),...(c?{c}:{}),...(d||{}),at:Date.now()});for(const x of d?.x||[])if(x.g)S.drills[x.id]=[...(S.drills[x.id]||[]).slice(-19),{r:x.r,e:x.e,g:x.g,at:Date.now()}];S.solves=S.solves.slice(-200);scr=F.scramble();const x=S.today?.day===day()&&S.today.list.find(x=>x.k==='solve'&&!x.did);if(x&&(x.left=(x.left??x.n)-1)<=0){x.did=true;job=null}keep();drawTime();const y=S.solves.at(-1),k=y.x&&K.sane(y)&&K.review(CASES,S,y)[0];toast(`${sec(t.reduce((a,b)=>a+b,0),2)} 秒，記好了${k?`。教練：先改 ${words(k).title}`:''}`)}
+function finish(t,p,c,d){quiet=Date.now()+600;const old=S.solves.slice();S.solves.push({t:t.map(Math.round),...(p?{p:p.map(Math.round)}:{}),...(c?{c}:{}),...(d||{}),at:Date.now()});for(const x of d?.x||[])if(x.g)S.drills[x.id]=[...(S.drills[x.id]||[]).slice(-19),{r:x.r,e:x.e,g:x.g,at:Date.now()}];S.solves=K.trim(S.solves,200);scr=F.scramble();const x=S.today?.day===day()&&S.today.list.find(x=>x.k==='solve'&&!x.did);if(x&&(x.left=(x.left??x.n)-1)<=0){x.did=true;job=null}keep();drawTime();const y=S.solves.at(-1),pb=K.record(old,y);if(pb){won(pb);return}if(K.sane(y))party(28);const k=y.x&&K.sane(y)&&K.review(CASES,S,y)[0];toast(`${sec(K.sum(y),2)} 秒，記好了${k?`。教練：先改 ${words(k).title}`:''}`)}
 pads('tPad',t=>{if(Date.now()<quiet)return;
   if(ts==='run'){if(sl){stopCube(t);return}sp.push(t);if(sp.length===4)finish(sp.map((v,i)=>v-(i?sp[i-1]:t0)))}
   else if(go.on){if(F.done(go.s)){toast('方塊還是還原的，先打亂');return}arm()}
@@ -424,7 +448,7 @@ function words(x){
   if(x.k==='pace')return{title:`${c.name} 整條偏慢`,what:`轉完花了 ${ms2(x.ms)} 秒，每秒 ${x.tps.toFixed(1)} 步。要到 ${S.goal} 秒，大約要每秒 ${x.want.toFixed(1)} 步。`,why:'沒有特別卡的地方，是每一步都慢。通常是每一下轉太用力、轉過頭，或整隻手在動。',how:['把整條跟節拍轉 3 次，快慢要一樣。',grips(h),'每次加快 10 下。開始停頓就退回上一個速度，多練兩輪。']};
   if(x.k==='see')return{title:`看到 ${c.name} 要快一點認出來`,what:`從前一段做完到轉第一下，花了 ${ms2(x.ms)} 秒。`,why:'公式本身會轉，時間花在認圖和對齊頂層。',how:['看到圖就動手，想超過一秒也先轉。','前一段最後幾步，眼睛就先看頂面。']};
   if(x.k==='look')return{title:'F2L 中間停太久',what:`整段 F2L 停了 ${sec(x.ms)} 秒，停最久的是第 ${x.at+1} 組（${sec(x.worst)} 秒）。`,why:'手在轉現在這組時，眼睛還沒去找下一組。',how:['先放慢到不會停的速度。','手轉這一組時，眼睛找下一組的角塊和邊塊。']};
-  return{title:'十字花太久',what:`十字用了 ${sec(x.ms)} 秒。`,why:'開始轉之前沒有想完全部四塊。',how:['從想好 2 塊開始練，再加到 4 塊。']}}
+  const w=x.cr&&K.crossWhy([{t:[x.ms,x.ms*4,x.ms,x.ms],cr:x.cr}]);return{title:w?`十字：${WHY[w.k][0]}`:'十字花太久',what:`十字用了 ${sec(x.ms)} 秒${w?`，停了 ${sec(w.stop)} 秒${w.opt!==null?`，轉 ${w.moves} 步，最短 ${w.opt} 步`:''}`:''}。`,why:w?WHY[w.k][1]:'開始轉之前沒有想完全部四塊。',how:['到「十字」分頁限時想，從 2 塊開始。','連對 5 題就加 1 塊，時限會照你的成績縮短。']}}
 function treat(x){
   if(x.k==='step'||x.k==='pace'){const i=x.k==='step'?x.i:-1;if(i>=0)S.stall[x.id]=i;else delete S.stall[x.id];S.rx=[...S.rx.filter(p=>p.id!==x.id||p.i!==i),{id:x.id,i,was:Math.round(x.ms),at:Date.now()}].slice(-6);keep();job={k:'fix',id:x.id,coach:true};openFix(x.id);if(i<0){fx.bit=false;setBit()}}
   else if(x.k==='see')start({k:'see',ids:[x.id,...K.rank(mine(),S).list.filter(y=>y.c.set===CASE[x.id].set&&y.c.id!==x.id).slice(0,3).map(y=>y.c.id)]});else start({k:x.k})}
@@ -463,32 +487,60 @@ const cv=cubeView($('cc'),C,HEX),cv2=cubeView($('cc2'),C,HEX);let cs=null,cT=0;
 const CP=player(cv,C,m=>{cv2.cells=m.s[m.k];cv2.draw()});CP.steady=true;
 const TIP={2:'只看這兩塊，其他先不管。先想第一塊怎麼到底面，再想第二塊；最後看能不能把兩塊的動作併在一起。底面可以先不對齊中心，兩塊彼此的位置對了，最後轉一次底面就好。',3:'先像上一關一樣想好兩塊，再加第三塊。第三塊轉下去時會不會把前兩塊帶走？會的話，就先放它，或先讓開再回來。',4:'先找最好放的兩塊，決定順序，再插進另外兩塊。想到一半忘記沒關係，先把前三塊想熟。'};
 const pairName=k=>CN[S.base]+CN[cs.v[[22,13,49,40][k]]],inView=s=>C.hold((S.base+3)%6,cs.front).ix.map(i=>s[i]);
-function newCross(real){
+// 一題的過程：idle 還沒開始、think 想、check 看答案、over 記好了。real 是用 GoCube 出的題，直接轉
+const limNow=()=>S.cross.lim[S.cross.lv]||K.crossLim(0,S.cross.lv,true,Infinity);
+function newCross(real,going){
   clearTimeout(cT);const n=S.cross.lv;let m=null,x;
   if(real){x=K.crossTask(go.s,S.base,n);if(!x){toast('這幾塊已經好了，先隨便轉亂幾下');return}}
   else do{m=F.scramble();if(n<4)m=F.join(m.slice(0,n===2?6:9));x=K.crossTask(F.runAll(C.solved,m),S.base,n)}while(!x||x.path.length<2);
-  cs={...x,m,real:!!real,hint:0,n:0,last:'',over:false};
-  $('cN').textContent=`十字　連對 ${S.cross.ok} / 5 題`;$('cLv').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===n));
-  $('cH').textContent=`${cs.ks.map(pairName).join('、')}要怎麼放好？`;$('cS').textContent=`${CN[S.base]}色朝下、${CN[cs.front]}色朝自己。在腦中想完再看答案，不用急。`;
-  $('cT').innerHTML='';$('cHint').textContent='給我提示';$('cHint').disabled=false;$('cShow').textContent='看示範';$('cClock').hidden=n<4;$('cTip').textContent=TIP[n];
-  $('cReal').textContent=real?'題目就是你手上這顆。想好就直接轉，放好了會自動知道。':`看畫面想就可以，不用真的打亂。想用手做的話，從還原的方塊開始，白色朝上、綠色朝自己，照這串轉：`;$('cScr').textContent=m?pretty(m.join(' ')):'';$('cMine').hidden=!go.on;
-  CP.load(K.crossOnly(cs.v,cs.ks),cs.path);cv2.look={y:.55+Math.PI,p:-.5};cv2.draw()}
-$('cLv').onclick=e=>{const b=e.target.closest('button');if(b){S.cross={lv:+b.dataset.v,ok:0};keep();newCross()}};
+  cs={...x,m,real:!!real,hint:0,n:0,last:'',st:'idle',ms:0,t0:0,stop:0};
+  $('cLv').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===n));$('cT').innerHTML='';$('cHint').textContent='給我提示';$('cHint').disabled=false;$('cShow').textContent='看示範';$('cTip').textContent=TIP[n];
+  $('cReal').textContent=go.on?'把方塊隨便轉亂，再按上面的「用 GoCube 現在的樣子出題」。想好就直接轉，會自動記下你想了幾秒、轉了幾步。':'看畫面想就可以，不用真的打亂。想用手做的話，從還原的方塊開始，白色朝上、綠色朝自己，照這串轉：';$('cScr').textContent=m&&!go.on?pretty(m.join(' ')):'';$('cMine').hidden=!go.on;$('cMine').textContent=real?'轉亂了，出下一題':'用 GoCube 現在的樣子出題';
+  CP.load(cs.v.map((c,i)=>i%9===4?c:-1),[]);cv2.look={y:.55+Math.PI,p:-.5};cv2.draw();if(going||real)think();else drawCross()}
+function drawCross(){
+  const t=cs.st,lim=limNow(),tr=K.crossTrend(S.cross.h,S.cross.lv);$('cN').textContent=`十字　連對 ${S.cross.ok} / 5 題`;
+  $('cH').textContent=t==='idle'?'看到題目，在腦中想完':`${cs.ks.map(pairName).join('、')}要怎麼放好？`;$('cBar').style.visibility=t==='think'?'':'hidden';
+  if(t==='idle')$('cS').textContent=`${CN[S.base]}色朝下、${CN[cs.front]}色朝自己。這一關的時限是 ${sec(lim)} 秒，會照你的成績調整。`;
+  if(t==='think')$('cS').textContent=cs.real?`${CN[S.base]}色朝下、${CN[cs.front]}色朝自己。全部想好再轉第一下。`:`${CN[S.base]}色朝下、${CN[cs.front]}色朝自己。`;
+  $('cReady').hidden=t==='check'||cs.real&&t!=='idle';$('cReady').textContent={idle:'開始想',think:'想好了',over:'下一題'}[t];$('cHint').hidden=t!=='think';$('cMark').hidden=t!=='check';$('cAvg').textContent=tr?`最近想對的平均 ${sec(tr.now)} 秒${tr.old?`，剛開始是 ${sec(tr.old)} 秒`:''}。`:'';drawWhy()}
+function think(){
+  CP.load(K.crossOnly(cs.v,cs.ks),cs.path);cs.st='think';cs.t0=performance.now();drawCross();
+  const lim=limNow(),bar=$('cBar').firstElementChild;bar.getAnimations().forEach(a=>a.cancel());bar.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:lim,fill:'forwards'});
+  clearTimeout(cT);cT=setTimeout(()=>{if(cs.st==='think'&&!cs.hint)$('cS').textContent='時間到了。沒關係，想完再'+(cs.real?'轉。':'按「想好了」。')},lim)}
+$('cReady').onclick=()=>{if(cs.st==='idle')think();else if(cs.st==='over')newCross(false,true);else{clearTimeout(cT);cs.ms=performance.now()-cs.t0;cs.st='check';drawCross();
+  $('cS').textContent=`你想了 ${sec(cs.ms)} 秒。最短是下面這 ${cs.path.length} 步，你的轉法不一樣也可以，放得好就算對。`;$('cT').innerHTML=cs.path.map(t=>`<span style="background:var(--deep)">${pretty(t)}</span>`).join('')}};
+$('cLv').onclick=e=>{const b=e.target.closest('button');if(b){S.cross.lv=+b.dataset.v;S.cross.ok=0;keep();newCross()}};
 $('cHint').onclick=()=>{cs.hint++;const p=cs.path;$('cS').textContent=cs.hint===1?`最短 ${p.length} 步就能放好。`:`前 ${Math.min(cs.hint-1,p.length)} 步是 ${pretty(p.slice(0,cs.hint-1).join(' '))}，接下來呢？`;$('cHint').textContent='再提示一步';if(cs.hint>p.length-1){$('cHint').disabled=true}};
 // 示範：一步一步轉，說出每一步放好了哪一塊
 $('cShow').onclick=()=>{
+  if(cs.st==='idle'){cs.st='over';CP.load(K.crossOnly(cs.v,cs.ks),cs.path);drawCross()}else if(cs.st==='think')mark3(false);
   clearTimeout(cT);if(CP.k===cs.path.length)CP.go(0);const p=cs.path;$('cT').innerHTML=p.map(t=>`<span style="background:var(--deep)">${pretty(t)}</span>`).join('');
   const step=()=>{const k=CP.k,was=F.runAll(cs.v,p.slice(0,k)),now=F.runAll(cs.v,p.slice(0,k+1)),got=cs.ks.filter(i=>K.home(now,i)&&!K.home(was,i));CP.next(k+1<p.length?()=>cT=setTimeout(step,900):null,550);
     $('cS').textContent=`${pretty(p[k])}${got.length?`：${got.map(pairName).join('、')}放好了`:'：先帶到好放的位置'}`;$('cT').querySelectorAll('span').forEach((e,i)=>e.classList.toggle('at',i===k));$('cShow').textContent='再看一次'};step()};
+// 連對五題、每題都在時限內，才進下一關。看過提示的不算
 function mark3(ok){
-  if(cs.over)return;cs.over=true;const c=S.cross;c.ok=ok?c.ok+1:0;let t=ok?`答對，連對 ${c.ok} 題`:'沒關係，看過示範再換一題';if(c.ok>=5){c.ok=0;if(c.lv<4){c.lv++;t=`連對 5 題，換成${c.lv===4?'整個十字':' '+c.lv+' 塊'}`}else t='連對 5 題，十字預想過關';if(job?.k==='cross')did()}keep();$('cN').textContent=`十字　連對 ${c.ok} / 5 題`;toast(t)}
-$('cYes').onclick=()=>{mark3(true);newCross()};$('cNo').onclick=()=>{mark3(false);$('cShow').click()};
-$('cNew').onclick=()=>newCross();$('cMine').onclick=()=>newCross(true);
-$('cClock').onclick=()=>{clearTimeout(cT);const end=Date.now()+15000,tick=()=>{const n=Math.ceil((end-Date.now())/1000);$('cClock').textContent=n>0?`${n} 秒`:'時間到，動手';if(n>0)cT=setTimeout(tick,200)};tick()};
-// 用 GoCube 出的題：直接轉，放好就知道。同一面連轉兩下算一步
-function crossTurn(m){
-  if(!cs?.real||cs.over)return;const f=m/3|0;if(cs.last!==f)cs.n++;cs.last=f;
-  if(K.crossDone(inView(go.s),cs.ks)){const n=cs.n,b=cs.path.length;$('cS').textContent=n<=b?`放好了，${n} 步，已經是最短。`:`放好了，用了 ${n} 步，最短是 ${b} 步。按「看示範」比一比。`;mark3(true)}}
+  if(cs.st==='over')return;const c=S.cross,lv=c.lv,lim=limNow(),clean=ok&&!cs.hint,quick=clean&&cs.ms<=lim;if(cs.st==='check'||cs.real&&cs.ms){c.h=[...c.h,[lv,Math.round(cs.ms),clean?1:0]].slice(-300)}
+  if(!ok||clean)c.lim[lv]=K.crossLim(c.lim[lv],lv,clean,cs.ms);cs.st='over';if(quick)c.ok++;else if(!ok)c.ok=0;
+  let t=quick?`在時限內想對，連對 ${c.ok} 題`:clean?`想對了，慢了 ${sec(cs.ms-lim)} 秒，再快一點就算`:ok?'有看提示，這題不算連對':'沒關係，看過示範再換一題';
+  if(c.ok>=5){c.ok=0;if(c.lv<4){c.lv++;t=`連對 5 題，換成${c.lv===4?'整個十字':' '+c.lv+' 塊'}`}else t=`連對 5 題，下一輪時限縮短到 ${sec(c.lim[4])} 秒`;if(job?.k==='cross')did()}keep();drawCross();toast(t)}
+$('cYes').onclick=()=>{mark3(true);newCross(false,true)};$('cNo').onclick=()=>{mark3(false);$('cShow').click()};
+$('cNew').onclick=()=>newCross(false,cs.st!=='idle');$('cMine').onclick=()=>newCross(true);
+// 用 GoCube 出的題：第一下之前都算在想，放好就知道。同一面連轉兩下算一步
+function crossTurn(m,t){
+  if(!cs?.real||cs.st!=='think')return;const f=m/3|0;if(!cs.ms){cs.ms=t-cs.t0;clearTimeout(cT);$('cBar').style.visibility='hidden'}else if(t-cs.at>500)cs.stop+=t-cs.at-250;cs.at=t;if(cs.last!==f)cs.n++;cs.last=f;
+  if(K.crossDone(inView(go.s),cs.ks)){const n=cs.n,b=cs.path.length;mark3(true);$('cS').textContent=`想了 ${sec(cs.ms)} 秒，${n} 步放好${n<=b?'，已經是最短':`，最短是 ${b} 步`}。${cs.stop>=500?`中間停了 ${sec(cs.stop)} 秒，下次多想一步再開始。`:'中間沒有停，很好。'}`}}
+// 真的解一顆時，十字慢在哪裡
+const WHY={rush:['還沒想完就開始轉','十字還沒想完就轉第一下，後面只好邊轉邊找。計時前可以觀察 15 秒，不算在成績裡，想完四塊再動手。'],plan:['一次想不完四塊','轉到一半要停下來找塊。先從 2 塊練到不用停，再加 1 塊。'],moves:['繞了遠路','每一塊分開放會多轉好幾步。想的時候，先找兩塊可以一起帶下去的。'],hand:['想得不錯，可以轉快一點','停頓和步數都還好。想好之後閉著眼睛轉完，手就會更順。']};
+function drawWhy(){const w=K.crossWhy(S.solves);$('cWhy').innerHTML=w?`<h2>你的十字慢在：${WHY[w.k][0]}</h2><p>最近 ${w.n} 顆平均${w.w!==null?`觀察 ${sec(w.w)} 秒，`:''}十字用 ${sec(w.ms)} 秒，其中停了 ${sec(w.stop)} 秒${w.opt!==null?`，轉 ${w.moves.toFixed(1)} 步，最短大約 ${w.opt.toFixed(1)} 步`:''}。</p><p style="margin:6px 0 24px">${WHY[w.k][1]}</p>`:go.can?'<h2>你的十字慢在哪</h2><p style="margin-bottom:24px">用 GoCube 解一顆，這裡會告訴你是太早動手、想不完，還是繞了遠路。</p>':''}
+
+// ---- 顏色順序：不用看中心塊就知道旁邊是什麼顏色 ----
+let co=null;
+function askCol(){
+  if(co.i===12){const ms=K.mean(co.t),old=S.cross.col.at(-1);S.cross.col=[...S.cross.col,Math.round(ms)].slice(-20);keep();co=null;drawCol(`平均 ${sec(ms,2)} 秒${old?`，上次 ${sec(old,2)} 秒`:''}。${ms<1000?'已經很熟了，想十字時就不用再看中心塊。':'練到 1 秒以內，想十字時就不用再看中心塊。'}`);return}
+  let f,w;do{f=co.side[Math.random()*4|0];w=Math.random()*3|0}while(f===co.f&&w===co.w);co.f=f;co.w=w;const H=C.hold((S.base+3)%6,f).face;co.a=H[[1,4,5][w]];co.at=performance.now();co.bad=false;drawCol(`${co.i+1} / 12　${CN[S.base]}色朝下，<b>${CN[f]}色</b>對著自己，<b>${['右邊','左邊','後面'][w]}</b>是什麼顏色？`)}
+function drawCol(t){$('oQ').innerHTML=t;$('oC').hidden=!co;$('oGo').hidden=!!co;if(co)$('oC').innerHTML=co.side.map(c=>`<button data-c="${c}" style="background:${HEX[c]}">${CN[c]}</button>`).join('')}
+$('oGo').onclick=()=>{const H=C.hold((S.base+3)%6,(S.base+1)%6).face;co={i:0,t:[],side:[H[2],H[1],H[5],H[4]].sort(()=>Math.random()-.5)};askCol()};
+$('oC').onclick=e=>{const b=e.target.closest('button');if(!b||!co)return;if(+b.dataset.c!==co.a){co.bad=true;$('oQ').innerHTML=`不是${CN[b.dataset.c]}色。${CN[co.f]}色對著自己時，${['右邊','左邊','後面'][co.w]}是<b>${CN[co.a]}色</b>，按它繼續。`;return}co.t.push(performance.now()-co.at+(co.bad?1000:0));co.i++;askCol()};
 
 // ---- GoCube ----
 let goT='',heardN=0,heardT='',ftrk=null;
@@ -500,9 +552,9 @@ function follow(m,t){
   if(r.done){ftrk.end=true;const g=K.gaps(r.t);let b=1;g.forEach((v,i)=>{if(i&&v>g[b])b=i});$('tNow').textContent=g.length>1?`${sec(r.t.at(-1)-r.t[0],2)} 秒做完，${pretty(fx.tokens[b])} 前停最久（${sec(g[b],2)} 秒）。再轉一次就重新開始。`:'做完了。'}}
 const go=goLink(C,{heard:m=>{heardN++;heardT=`${CN[m/3|0]}色面${m%3===2?'逆':'順'}時針`;if(page==='home')drawGo();if(page==='time'&&ts==='idle'&&go.on)drawPadT()},say:t=>{goT=t;drawGo();if(page!=='home'&&t)toast(t)},ready:on=>{if(!on)heardN=0;ftrk=null;if(on)lv.set(go.s);lv.off(true);tilts=0;fitting=null;skip=false;if(page==='home')drawHome();else drawGo();if(page==='time')drawTime();drawTilt();if(page==='home')awake(on);if(page==='cross')$('cMine').hidden=!on;if(page==='drill'&&['idle','wait','see','do'].includes(ds))ask()},
   pose:q=>{lv.pose(q);if(tilts<1){tilts=1;firstFit();drawLive()}},
-  turn:m=>{const t=performance.now();lv.turn(m,go.s);if(page==='fix')follow(m,t);if(page==='cross')crossTurn(m);
+  turn:m=>{const t=performance.now();lv.turn(m,go.s);if(page==='fix')follow(m,t);if(page==='cross')crossTurn(m,t);
     if(page==='drill'&&trk&&(ds==='see'||ds==='do')){if(ds==='see')doing(t);const r=trk.feed(m,t);if(r.lost){trk=null;$('dPad').innerHTML='和設定的公式不同<small>轉完按這裡，或按下面重來</small>'}else if(r.done)end(t,K.gaps(r.t))}
-    if(page==='time'&&!mixed()){if(ts==='arm'){sl=K.solveWatch(C.turn(go.s,(m/3|0)*3+2-m%3),S.base,t);go.watch=true;run(t)}if(ts==='run'&&sl){const r=sl.turn(m,t);took(r)}}},
+    if(page==='time'&&!mixed()){if(ts==='arm'){sl=K.solveWatch(C.turn(go.s,(m/3|0)*3+2-m%3),S.base,t);sl.w=t-armAt;go.watch=true;run(t)}if(ts==='run'&&sl){const r=sl.turn(m,t);took(r)}}},
   sync:(s,lost)=>{if(lost)lv.set(s);if(page==='time'&&lost&&mixed())return;if(page==='time'&&ts==='run'&&sl){sl.lost=sl.lost||lost;took(sl.sync(s))}}});
 // ---- 跟著 GoCube 轉的方塊：在「今天」和「整顆計時」顯示 ----
 const lv=liveCube($('live').querySelector('canvas'),C,HEX);let tilts=0,tiltT=0,fitting=null,skip=false;
@@ -524,7 +576,7 @@ $('lvA').onclick=()=>{const me=mineUp(),ask=lv.asks(...me);if(!fitting){if(lv.on
   fitting.push(lv.raw());if(fitting.length===4){const ok=lv.fit(ask,fitting);fitting=null;if(!ok){skip=true;lv.hold(...me)}toast(ok?'方向設定好了，下次連線也會記得':'四個拿法對不起來，請再按「方向不對」重做一次')}drawLive()};
 $('lvF').onclick=()=>{lv.off();if(fitting){fitting=null;skip=true;lv.hold(...mineUp())}else fitting=[];drawLive()};
 // 漏過轉動，又一次跳過兩段以上：中間的分段時間不準，不能拿來分析
-function took(r){if(sl.lost&&r.stage-(sl.last?.stage||0)>1)sl.bad=true;if(r.done&&sl.bad){noParts(r.t.reduce((a,b)=>a+b,0));return}sl.now=Math.min(3,r.stage);sl.last=r;if(r.done)finish(r.t,r.p,r.v.map((v,i)=>v?K.find(mine(),v,i?'pll':'oll'):null),K.dissect(CASES,r,sl.lost))}
+function took(r){if(sl.lost&&r.stage-(sl.last?.stage||0)>1)sl.bad=true;if(r.done&&sl.bad){noParts(r.t.reduce((a,b)=>a+b,0));return}sl.now=Math.min(3,r.stage);sl.last=r;if(r.done)finish(r.t,r.p,r.v.map((v,i)=>v?K.find(mine(),v,i?'pll':'oll'):null),K.dissect(CASES,r,sl.lost,sl.w))}
 function drawGo(){$('goNext').hidden=!go.on;$('goS').textContent=goT?goT+(heardN?`${/[。…]$/.test(goT)?'':'。'}收到 ${heardN} 下，剛才是${heardT}。`:go.on?'。轉一下方塊，這裡會顯示收到什麼。':'')+(go.on?'下一步：按下面的按鈕，照題目打亂，再開始解。':''):(go.can?'連上之後，每一步停多久都會自動記錄，不用自己按。':'iPhone 的瀏覽器不能連藍牙方塊，要用 App。電腦或 Android 可以用 Chrome 連。沒連也能用，自己按就好。');$('goB').hidden=!go.can;$('goOn').hidden=go.on;$('goOn').disabled=go.busy&&!go.on;$('goSet').hidden=$('goOff').hidden=!go.busy}
 $('goOn').onclick=()=>{go.connect();drawGo()};$('goOff').onclick=()=>go.off();$('goSet').onclick=()=>go.solved();
 
