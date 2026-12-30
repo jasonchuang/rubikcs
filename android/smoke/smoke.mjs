@@ -80,6 +80,17 @@ async function open(id) {
 }
 const back = async () => { sh('input keyevent 4'); await wait(1500); };
 const top = () => sh('dumpsys activity activities').split('\n').find(l => /topResumedActivity|mResumedActivity/.test(l)) ?? '';
+/** 模擬器說開好了，桌面卻可能還沒啟動。沒有桌面時，任何 App 都離不開，所以先等桌面穩定出現。 */
+async function desktop() {
+  let calm = 0;
+  const ok = await until(() => {
+    if (/launcher/i.test(top())) return ++calm >= 6;
+    calm = 0;
+    sh('input keyevent 3');
+    return false;
+  }, 180000);
+  if (!ok) throw new Error('模擬器的桌面沒有啟動，和 App 無關。前景：' + top());
+}
 const camera = () => until(() => app.js(`document.getElementById('vid').videoWidth > 0 && !document.getElementById('vid').paused`), 40000);
 const noErrors = name => check(!app.errors.length, `${name}沒有程式錯誤 ${app.errors.join('\n')}`);
 
@@ -192,6 +203,7 @@ async function goCube(pressed) {
   check(await until(async () => (await status()).includes('找不到 GoCube'), 30000), '附近沒有方塊時會說找不到');
 }
 
+await desktop();
 for (const [name, run] of Object.entries(suites)) {
   console.log(`== ${name}`);
   try { await run(); } catch (e) { check(false, `${name}中斷：${e.stack}`); }

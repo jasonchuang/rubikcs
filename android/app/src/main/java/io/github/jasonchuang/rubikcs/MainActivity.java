@@ -337,13 +337,11 @@ public class MainActivity extends Activity {
     @SuppressLint("GestureBackNavigation")
     public void onBackPressed() {
         if (web == null) { moveTaskToBack(true); return; }
-        android.util.Log.i("RubikBack", "按下");
         web.evaluateJavascript("!!window.appBack?.()", handled -> {
-            android.util.Log.i("RubikBack", "網頁 " + handled + " " + (web == null ? null : web.getUrl()));
             if ("true".equals(handled) || web == null) return;
             String url = web.getUrl();
             // 完整版裡的小學生版、中學生版回到首頁；已經在首頁就離開，進度留著
-            if (url == null || BuildConfig.START_PAGE.equals(Uri.parse(url).getPath())) android.util.Log.i("RubikBack", "離開 " + moveTaskToBack(true));
+            if (url == null || BuildConfig.START_PAGE.equals(Uri.parse(url).getPath())) moveTaskToBack(true);
             else web.loadUrl(SITE + BuildConfig.START_PAGE);
         });
     }
