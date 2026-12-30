@@ -1,5 +1,5 @@
 // 在模擬器上實際操作三個 App：安裝測試版，透過 WebView 的除錯介面按按鈕、讀畫面。
-// 用法：先 ./gradlew assembleDebug 並開好模擬器，再執行 node test/smoke.mjs（Node 22 以上）
+// 用法：先 ./gradlew assembleDebug 並開好模擬器，再執行 node smoke/smoke.mjs（Node 22 以上）
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, writeFileSync} from 'node:fs';
 
@@ -10,7 +10,7 @@ const ID = 'io.github.jasonchuang.rubikcs';
 mkdirSync('shots', {recursive: true});
 
 let app, failed = 0;
-const check = (ok, name) => { console.log(`${ok ? '通過' : '失敗'}：${name}`); if (!ok) { failed++; shot('fail-' + failed); } };
+const check = (ok, name) => { console.log(`${ok ? '通過' : '失敗'}：${name}`); if (!ok) { failed++; console.log('   ' + focus()); shot('fail-' + failed); } };
 const shot = name => writeFileSync(`shots/${name}.png`, adb('exec-out', 'screencap', '-p'));
 
 async function until(f, ms = 60000) {
@@ -76,8 +76,27 @@ async function open(id) {
   await until(() => app.js('document.readyState === "complete" && !!window.appBack'));
   await wait(1500);
 }
-const back = async () => { sh('input keyevent 4'); await wait(1500); };
-const top = () => sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"');
+const back = async () => { clearLauncher(); sh('input keyevent 4'); await wait(1500); };
+const top = () => sh('dumpsys activity activities').split('\n').find(l => /topResumedActivity|mResumedActivity/.test(l)) ?? '';
+/** 現在接收按鍵的視窗 */
+const focus = () => sh('dumpsys window').split('\n').find(l => l.includes('mCurrentFocus'))?.trim() ?? '';
+/** 慢的模擬器有時會跳出「Pixel Launcher isn't responding」，蓋住 App、吃掉返回鍵。只關桌面的，我們的 App 沒回應時仍然算失敗。 */
+function clearLauncher() {
+  const stuck = focus().match(/Application Not Responding: (\S*launcher)/i);
+  if (stuck) { console.log('   關掉模擬器桌面沒有回應的視窗'); sh('am force-stop ' + stuck[1]); }
+  return !!stuck;
+}
+/** 模擬器說開好了，桌面卻可能還沒啟動。沒有桌面時，任何 App 都離不開，所以先等桌面穩定出現。不送按鍵，免得還沒準備好的桌面因此沒有回應。 */
+async function desktop() {
+  let since = 0;
+  const ok = await until(() => {
+    if (!clearLauncher() && /launcher/i.test(focus())) { since ||= Date.now(); return Date.now() - since > 8000; }
+    since = 0;
+    sh('am start -a android.intent.action.MAIN -c android.intent.category.HOME');
+    return false;
+  }, 180000);
+  if (!ok) throw new Error('模擬器的桌面沒有啟動，和 App 無關。' + focus());
+}
 const camera = () => until(() => app.js(`document.getElementById('vid').videoWidth > 0 && !document.getElementById('vid').paused`), 40000);
 const noErrors = name => check(!app.errors.length, `${name}沒有程式錯誤 ${app.errors.join('\n')}`);
 
@@ -96,7 +115,8 @@ const suites = {
     await back();
     check(await until(async () => await app.has('開始拍') && await app.js(`!!window.appBack && !document.getElementById('vid').srcObject`)), '返回鍵回到首頁並關掉鏡頭');
     await back();
-    check(!top().includes(id + '/'), '在首頁按返回鍵會離開');
+    // 模擬器忙的時候，離開 App 可能要好幾秒
+    check(await until(() => !top().includes(id + '/'), 15000), '在首頁按返回鍵會離開');
     noErrors('懶人版');
     // 不允許相機
     sh(`pm revoke ${id} android.permission.CAMERA`);
@@ -189,6 +209,7 @@ async function goCube(pressed) {
   check(await until(async () => (await status()).includes('找不到 GoCube'), 30000), '附近沒有方塊時會說找不到');
 }
 
+await desktop();
 for (const [name, run] of Object.entries(suites)) {
   console.log(`== ${name}`);
   try { await run(); } catch (e) { check(false, `${name}中斷：${e.stack}`); }
