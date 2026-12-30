@@ -1,4 +1,7 @@
 ios/build/
+grafika-ios/build/
+grafika-ios/result.xcresult
+grafika-ios/shots/
 ios/result.xcresult
 ios/shots/
 xcuserdata/
