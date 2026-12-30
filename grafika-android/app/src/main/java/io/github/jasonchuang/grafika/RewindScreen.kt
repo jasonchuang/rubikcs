@@ -106,7 +106,9 @@ private fun Rewind() {
             req.provideSurface(new.surface, context.mainExecutor) {
                 if (encoder === new) encoder = null
                 new.release()
+                Log.i("Grafika", "編碼器關閉，原因 ${it.resultCode}")
             }
+            Log.i("Grafika", "編碼器 ${size.width}x${size.height} 已接上相機")
         }
         try {
             provider.unbindAll()

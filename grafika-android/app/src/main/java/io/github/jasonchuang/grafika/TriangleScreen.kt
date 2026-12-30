@@ -106,7 +106,8 @@ fun TriangleScreen() {
                         TextStyle(Color.White, 14.sp),
                     )
                     val x = (p.x * scale - label.size.width / 2f).coerceIn(0f, size.width - label.size.width)
-                    val y = if (p.y > 85) p.y * scale - 34.dp.toPx() else p.y * scale + 12.dp.toPx()
+                    val above = if (p.y < 12) false else p.y < 50 || p.y > 85 // 盡量放在三角形外面
+                    val y = p.y * scale + (if (above) -34 else 12).dp.toPx()
                     drawText(label, topLeft = Offset(x, y))
                 }
             }

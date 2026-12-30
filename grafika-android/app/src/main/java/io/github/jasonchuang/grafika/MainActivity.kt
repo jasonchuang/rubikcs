@@ -28,6 +28,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
@@ -62,7 +64,8 @@ fun App() {
         if (isSystemInDarkTheme()) darkColorScheme(primary = Color(0xFF4FC3F7))
         else lightColorScheme(primary = Color(0xFF00658A))
     MaterialTheme(colorScheme = colors) {
-        Surface(Modifier.fillMaxSize()) {
+        // testTag 給自動測試找按鈕用
+        Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
             var open by rememberSaveable { mutableStateOf<Int?>(null) }
             val index = open
             if (index == null) {

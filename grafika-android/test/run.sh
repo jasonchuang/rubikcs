@@ -7,5 +7,6 @@ adb logcat -c
 adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner > result.txt
 grep -v '^INSTRUMENTATION_STATUS: \(id\|numtests\|current\|class\|stream\)' result.txt
 adb pull /sdcard/Android/data/$P/files/shots shots
-adb logcat -d | grep -E 'GrafikaTest|Grafika |AndroidRuntime|Media3Effect|CameraX.* E ' | tail -150
+adb logcat -d | grep -vE 'IMG:' | grep -iE 'grafika|AndroidRuntime|Media3|CameraX|SurfaceProcessor|Camera3|CameraDevice|CCodec|MediaCodec|MPEG4Writer' > logcat.txt
+grep -E ' (E|W|F) |Grafika' logcat.txt | cut -c1-260 | tail -400
 grep -q '^OK (' result.txt
