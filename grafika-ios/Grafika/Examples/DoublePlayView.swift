@@ -7,8 +7,10 @@ import simd
 enum SampleMovies {
     /// 八個格子輪流亮。前 8 張每秒 8 張，接著每秒 16 張，最後每秒 30 張，和原版相同。
     static func makeEightRects(at url: URL) async -> Bool {
-        let times = (0..<32).map { i -> Double in
-            i < 8 ? Double(i) / 8 : i < 16 ? 1 + Double(i - 8) / 16 : 1.5 + Double(i - 16) / 30
+        let times = (0..<32).map { (i: Int) -> Double in
+            if i < 8 { return Double(i) / 8 }
+            if i < 16 { return 1 + Double(i - 8) / 16 }
+            return 1.5 + Double(i - 16) / 30
         }
         return await make(at: url, times: times) { index, encoder in
             let i = index % 8
@@ -27,7 +29,9 @@ enum SampleMovies {
                 // 每條在 4 秒內來回整數次，重播時才接得起來
                 let x = BouncingScene.bounce(Double(index) / 30 * Double(bar + 1)) * 0.8
                 let mix = Float(bar) / 5
-                shapes += BouncingScene.rectangle(SIMD2(x, 0.83 - Float(bar) * 0.332), SIMD2(0.2, 0.12), SIMD3(1 - mix * 0.7, 0.55, 0.3 + mix * 0.7))
+                let y = 0.83 - Float(bar) * 0.332
+                let color = SIMD3<Float>(1 - mix * 0.7, 0.55, 0.3 + mix * 0.7)
+                shapes += BouncingScene.rectangle(SIMD2(x, y), SIMD2(0.2, 0.12), color)
             }
             Gfx.shared?.drawTriangles(shapes, on: encoder)
         }

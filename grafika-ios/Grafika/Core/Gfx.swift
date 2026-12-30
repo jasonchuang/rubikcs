@@ -25,7 +25,7 @@ struct SolidUniforms {
 }
 
 /// 一張相機畫面或影片畫面，同時可以被顯示晶片讀寫。
-struct Picture {
+struct Picture: @unchecked Sendable {
     let buffer: CVPixelBuffer
     let texture: MTLTexture
     /// 用完畫面之前不能放掉它，否則貼圖的記憶體會被回收。
