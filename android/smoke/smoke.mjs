@@ -8,6 +8,8 @@ const sh = c => adb('shell', c).toString().trim();
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 const ID = 'io.github.jasonchuang.rubikcs';
 mkdirSync('shots', {recursive: true});
+// 慢的模擬器有時會跳出「Pixel Launcher isn't responding」，蓋住 App、吃掉返回鍵，和我們的 App 無關
+sh('settings put global hide_error_dialogs 1');
 
 let app, failed = 0;
 const check = (ok, name) => { console.log(`${ok ? '通過' : '失敗'}：${name}`); if (!ok) { failed++; shot('fail-' + failed); } };
