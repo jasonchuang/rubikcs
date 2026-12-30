@@ -48,15 +48,17 @@ function cfopCore(C,SETS){
       const q=r.q;if(SLOT.FR.every(i=>s[q[i]]===s[q[(i/9|0)*9+4]]))hit[w]=r}
     return hit}
   function f2l(s){
-    let best=null;
+    let best=null,loose=false;
     const go=(s,out,cost,free)=>{
-      if(best&&cost>=best.cost)return;if(!open(s).length){best={out,cost};return}
+      if(best&&(loose||cost>=best.cost))return;if(!open(s).length){best={out,cost};return}
       const hit=Object.values(f2lNext(s));
       for(const r of hit)go(runAll(s,[...r.y,...r.t]),[...out,{y:r.y,t:r.t,c:r.c}],cost+r.cost,free);
       // 有塊卡在別的位置：先請出來
       if(!hit.length&&free)for(let yi=0;yi<4;yi++){if(!open(s).includes(FROM[yi][0]))continue;
-        for(const u of AUF)for(const o of OUT){const t=[...u,...o],z=runAll(s,[...YS[yi],...t]);if(Object.keys(f2lNext(z)).length)go(z,[...out,{y:YS[yi],t}],cost+t.length+(yi?1.5:0),free-1)}}};
-    go(s,[],0,3);return best}
+        for(const u of AUF)for(const o of OUT){const t=[...u,...o],z=runAll(s,[...YS[yi],...t]);if(loose&&free>1||Object.keys(f2lNext(z)).length)go(z,[...out,{y:YS[yi],t}],cost+t.length+(yi?1.5:0),free-1)}}};
+    go(s,[],0,3);
+    // 幾千次會有一次，請一塊出來還是沒有公式可用，要連請兩塊。這種找法很慢，找到一個就好
+    if(!best){loose=true;go(s,[],0,3)}return best}
 
   // ---- 頂層 ----
   const top=s=>s.slice(0,9).every(c=>c===s[4]),plus=s=>[1,3,5,7].every(i=>s[i]===s[4]),done=s=>s.every((c,i)=>c===s[(i/9|0)*9+4]);

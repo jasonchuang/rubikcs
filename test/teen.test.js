@@ -65,3 +65,9 @@ test('手順：基本手順重複後回到還原', () => {
   assert.equal(Fl.loop("R U R' U'").times, 6);
   for (const a of ["R' F R F'", "L' U' L U", "R U R' U' R' F R F'", "R U R' U R U2 R'", "M' U2 M U2"]) assert.ok(Fl.loop(a).tokens.length <= 48, a + Fl.loop(a).times);
 });
+
+test('F2L 塊全卡住、請一塊出來還沒有公式可用的打亂，也解得開', () => {
+  for (const [m, b] of [["D' U2 L2 U2 B' D2 R2 F2 D' R B' U L' R2 D' U B2 D' L2 U", 5], ["D' R B L' D2 L' R U' F2 D R U2 F' D2 R' U' B R F L2", 4], ["B R D L' D' F D2 U' B' F L' U2 F' L2 U2 R U' B U2 L'", 2], ["D F' R' U' D2 F2 B' R2 B D' B' F' U L R D2 U' R' F' B'", 5]]) {
+    const r = T.solve(T.runAll(C.solved, m.split(' ')), b, 'full'); assert.ok(T.done(T.runAll(r.start, r.groups.flatMap(g => g.t))));
+  }
+});
