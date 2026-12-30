@@ -79,7 +79,7 @@ async function open(id) {
   await wait(1500);
 }
 const back = async () => { sh('input keyevent 4'); await wait(1500); };
-const top = () => sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity"');
+const top = () => sh('dumpsys activity activities').split('\n').find(l => /topResumedActivity|mResumedActivity/.test(l)) ?? '';
 const camera = () => until(() => app.js(`document.getElementById('vid').videoWidth > 0 && !document.getElementById('vid').paused`), 40000);
 const noErrors = name => check(!app.errors.length, `${name}沒有程式錯誤 ${app.errors.join('\n')}`);
 
