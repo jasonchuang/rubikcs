@@ -3,7 +3,6 @@ package io.github.jasonchuang.grafika
 import android.Manifest
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Point
 import android.media.MediaMetadataRetriever
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
@@ -134,11 +133,14 @@ class SamplesTest {
         device.click(label.left - 80, label.centerY())
         shot("2-compare")
         swipeUp()
-        tap("開始錄影")
-        Thread.sleep(6000)
-        tap("停止並存檔")
-        find("已存到")
-        checkMovie("濾鏡", 1500, 12_000)
+        // 錄影時模擬器很忙，文字會晚很久才更新，所以直接再按同一個位置
+        val button = find("開始錄影").visibleCenter
+        device.click(button.x, button.y)
+        Thread.sleep(7000)
+        shot("2-record")
+        device.click(button.x, button.y)
+        find("已存到", 40)
+        checkMovie("濾鏡", 1500, 20_000)
         // 換鏡頭後還要有畫面
         device.findObject(By.text("換鏡頭"))?.let {
             it.click()
