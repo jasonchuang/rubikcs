@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>冬日歐洲漫遊</title>
+<meta name="claude:search" content="第三人稱 3D 開放世界遊客遊戲，可選四座下雪的歐洲城市：柏林、慕尼黑、赫爾辛基、羅瓦涅米，街道與建築照真實地圖資料排列。每座城市有 6 站行程，地上有箭頭帶路，邊走邊介紹布蘭登堡門、國會大廈、電視塔、聖母教堂、瑪利亞廣場木偶鐘、大教堂、聖誕老人村等景點。可以走路、開車、騎腳踏車、搭電車和渡輪，拍照集章、學德語和芬蘭語、看極光、換衣服。沒有暴力。">
+<meta name="description" content="選一座下雪的歐洲城市（柏林、慕尼黑、赫爾辛基、羅瓦涅米），跟著地上的箭頭走完 6 站，認識每個景點。街道和房子照真實地圖排。">
+<meta property="og:title" content="冬日歐洲漫遊"><meta property="og:description" content="選一座下雪的歐洲城市（柏林、慕尼黑、赫爾辛基、羅瓦涅米），跟著地上的箭頭走完 6 站，認識每個景點。街道和房子照真實地圖排。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--b:#0d3b86;--d:#08234f;--w:#fff;--o:#ffb02e;--t:#c9d9f2}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--d);color:var(--w);font:16px/1.5 "Familjen Grotesk","Noto Sans TC","PingFang TC",sans-serif;overscroll-behavior:none}
+button{font:700 15px/1.15 "Familjen Grotesk","Noto Sans TC","PingFang TC",sans-serif;color:#fff;background:#08234fd9;border:0;border-radius:10px;min-height:44px;padding:0 13px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+.go{background:var(--o);color:#1d1300}
+#app{position:fixed;inset:0;user-select:none;-webkit-user-select:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.h{position:absolute;pointer-events:none;text-shadow:0 1px 3px #000b,0 0 1px #000}
+.h button{pointer-events:auto;text-shadow:none}
+#task{left:12px;top:10px;max-width:58%;}#task{pointer-events:auto;background:#08234fc4;border-radius:12px;padding:8px 11px 9px}#tip{margin-top:7px;min-height:44px;background:#1b4c9c}#task b{display:block;font-size:19px;line-height:1.25;color:var(--o)}#task span{font-size:15px;line-height:1.35;display:block}
+#tr{right:10px;top:10px;display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+#tr div{display:flex;gap:7px}
+#plate{left:12px;bottom:172px;background:var(--b);border:2px solid #fff;border-radius:5px;padding:3px 10px;font-weight:700;font-size:16px;text-shadow:none;max-width:54vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#plate:empty{display:none}
+#mini{position:absolute;left:12px;bottom:14px;width:146px;height:146px;border-radius:50%;border:3px solid #fff;background:#9fc4d8;padding:0;overflow:hidden;min-height:0}
+#mini canvas{width:100%;height:100%;display:block}
+#spd{left:170px;bottom:18px;font-weight:700;font-size:40px;line-height:.9}#spd small{font-size:15px;display:block}
+#act{position:absolute;right:12px;bottom:14px;display:grid;grid-template-columns:78px 78px;gap:10px;justify-items:end}
+#act button{width:78px;height:78px;border-radius:50%;padding:4px;font-size:15px}
+#act #main{background:var(--o);color:#1d1300}#act button.dn{transform:scale(.93);filter:brightness(1.25)}
+#act button:disabled{opacity:.4}#act button.hot{box-shadow:0 0 0 4px #fff,0 0 0 9px #ffb02e;animation:hp 1.1s ease-in-out infinite alternate}@keyframes hp{to{box-shadow:0 0 0 4px #fff,0 0 0 15px #ffb02e66}}
+#stick{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:3px solid #ffffffb0;background:#08234f55;pointer-events:none;display:none}
+#stick i{position:absolute;left:31px;top:31px;width:44px;height:44px;border-radius:50%;background:#fff}
+#toast{left:0;right:0;top:20%;text-align:center;opacity:0;transition:opacity .35s;padding:0 16px}#toast.on{opacity:1}
+#toast b{display:block;font-size:34px;line-height:1.15;font-weight:900;color:var(--o)}#toast span{font-size:17px;display:block;max-width:30em;margin:auto}
+#say{left:50%;bottom:224px;transform:translateX(-50%);background:#fff;color:#0b1c3a;text-shadow:none;border-radius:14px;padding:9px 16px;max-width:min(88vw,420px);width:max-content;display:none;text-align:center}#say b{font-size:21px;display:block;line-height:1.2}#say span{font-size:15px}
+#hint{left:50%;bottom:222px;transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;font-weight:700;font-size:16px}
+/* 拍照 */
+#shot{position:absolute;inset:0;pointer-events:none;display:none}
+#app.ph #shot{display:block}#app.ph .n{display:none!important}
+#fr{position:absolute;left:8%;right:8%;top:17%;bottom:27%;border:3px solid #fff;border-radius:6px;box-shadow:0 0 0 200vmax #0006}#fr.ok{border-color:var(--o)}
+#ft{position:absolute;left:0;right:0;top:calc(17% - 44px);text-align:center;font-weight:700;font-size:18px;text-shadow:0 1px 3px #000}
+#sb{position:absolute;left:0;right:0;bottom:24px;display:flex;justify-content:center;align-items:center;gap:22px}#sb button{pointer-events:auto}
+#snap{width:82px;height:82px;border-radius:50%;background:#fff;color:#0b1c3a;border:6px solid #cfd9ea}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .4s}
+/* 面板 */
+.pan{position:absolute;inset:0;background:var(--d);z-index:5;display:none;flex-direction:column}
+.pan.on{display:flex}
+.pan header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--b)}
+.pan h2{font-size:24px;margin:0;font-weight:900}
+.pan .bd{overflow-y:auto;padding:14px;flex:1;-webkit-overflow-scrolling:touch;user-select:text}
+.pan h3{margin:22px 0 8px;font-size:19px}.pan h3:first-child{margin-top:0}
+.q{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.q li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#0e3068;border-radius:10px;padding:10px 12px}
+.q b{display:block}.q small{display:block;color:var(--t);font-size:14px;line-height:1.4}.q .ok{color:var(--o)}
+.al{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.al figure{margin:0;background:#fff;color:#0b1c3a;padding:7px 7px 9px;border-radius:3px}.al img,.al .no{width:100%;aspect-ratio:4/3;object-fit:cover;display:grid;place-items:center;background:#dbe5f3;color:#5b6d8c;font-size:14px}
+.al figcaption{font-weight:700;font-size:15px;line-height:1.3;margin-top:6px}.al small{display:block;font-weight:400;font-size:13px;color:#3c4f70}
+#mapc{flex:1;width:100%;touch-action:none;display:block;background:#8fb9d0}
+#mapi{position:absolute;left:10px;right:10px;bottom:12px;background:#08234ff2;border-radius:12px;padding:12px;display:none}#mapi p{margin:3px 0 10px;font-size:15px;line-height:1.45}#mapi div{display:flex;gap:8px;flex-wrap:wrap}#mapi div button{background:#1b4c9c}#mapi div .go{background:var(--o)}
+#cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}#cars button{min-height:74px;background:#1b4c9c}#cars small{display:block;font-weight:400;color:#dbe7fb;margin-top:4px}
+#ward{position:absolute;left:0;right:0;bottom:0;background:#08234ff2;padding:12px 14px 16px;z-index:5;border-radius:16px 16px 0 0;display:none}#ward.on{display:block}
+#sw{max-width:440px;margin:auto}#sw div{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}#sw span{width:52px;font-weight:700;font-size:15px}
+#sw button{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid #ffffff66;min-height:0}#sw button[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
+.wb{display:flex;gap:10px;max-width:440px;margin:8px auto 0}.wb button{flex:1;background:#1b4c9c}.wb .go{flex:2;background:var(--o)}
+#card{position:absolute;left:10px;right:10px;bottom:12px;margin:auto;max-width:520px;max-height:72vh;overflow-y:auto;background:#fff;color:#0b1c3a;border-radius:16px;padding:14px 16px;z-index:3;display:none;font-size:16px;line-height:1.5}#card.on{display:block}
+#card small{display:block;font-size:14px;font-weight:700;color:#3c4f70}#card h3{font-size:24px;line-height:1.25;margin:0 0 6px;font-weight:900}#card p{margin:0 0 8px}#card .do{font-weight:700;color:#0d3b86}#card .y b{display:inline-block;background:#ffe2a8;border-radius:5px;padding:0 7px;margin-right:7px;font-size:14px}
+#card .dn{background:#e2f3e8;border-radius:10px;padding:8px 11px;margin-bottom:10px}#card .dn b{color:#17633a}#card .dn p{margin:2px 0 0;font-size:15px}#card .go{position:sticky;bottom:0;width:100%;min-height:50px;font-size:18px;margin-top:4px}
+#card ol,.st{margin:0 0 8px;padding-left:1.6em}#card li,.st li{margin:2px 0}#card li.ok{color:#17633a;text-decoration:line-through}#card li.now{font-weight:900}.st li.ok{color:var(--o)}.st li.now{font-weight:900}
+#cl{display:grid;gap:10px}#cl button{text-align:left;font-size:21px;background:#1b4c9c;padding:14px;min-height:96px}#cl button:disabled{background:#0e3068}#cl small{display:block;font-weight:400;font-size:15px;line-height:1.4;margin-top:4px;color:#dbe7fb}
+#sw div{flex-wrap:nowrap}#sw .ht{border-radius:9px;width:auto;flex:1;margin-left:4px;font-size:13px;background:#1b4c9c;height:44px}#sw .ht:disabled{opacity:.5}
+/* 開場 */
+#start{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(#08234f55,#08234f00 32%,#08234ff5 76%);padding:0 18px 24px}
+#start>div{max-width:760px;width:100%;margin:0 auto}
+h1{font-size:clamp(42px,12.5vw,80px);line-height:1.04;margin:0 0 8px;font-weight:900}
+#start p{margin:0 0 14px;max-width:34em}
+.ct{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ct button{min-height:84px;text-align:left;padding:12px 14px;font-size:20px;background:var(--b)}.ct button small{display:block;font-weight:400;font-size:14px;line-height:1.35;margin-top:5px;color:#e6eefb}.ct .go{background:var(--o)}.ct .go small{color:#3b2800}
+#ld{height:22px;margin-top:10px;font-size:14px;color:var(--t)}
+#cr{font-size:12px;color:var(--t)}#cr a{color:inherit}
+#fade{position:absolute;inset:0;background:#08234f;opacity:0;pointer-events:none;transition:opacity .35s;z-index:4;display:grid;place-items:center;font-weight:900;font-size:26px;text-align:center}
+#fade.on{opacity:1}
+a{color:var(--o)}
+@media(max-height:520px){#mini{width:112px;height:112px}#plate{bottom:134px}#spd{left:136px}#act{grid-template-columns:repeat(4,70px)}#act button{width:70px;height:70px}#say,#hint{bottom:178px}#toast{top:10%}h1{font-size:40px}#start{padding-bottom:12px}#fr{bottom:30%}}
+@media(min-width:900px){#mini{width:190px;height:190px}#plate{bottom:216px}#spd{left:220px}#start{padding-bottom:7vh}#say,#hint{bottom:270px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="app">
+<canvas id="gl" aria-label="3D 城市畫面"></canvas>
+<div id="ui" hidden>
+<div class="h n" id="task"><b id="tk"></b><span id="td"></span><button id="tip">提示</button></div>
+<div class="h n" id="tr"><div><button id="bq">任務</button><button id="bt">白天</button></div><div><button id="bw">換裝</button><button id="bs" aria-pressed="true">聲音開</button></div><div><button id="bm">切換城市</button></div></div>
+<div class="h n" id="plate"></div><div class="h n" id="spd"></div>
+<button id="mini" class="n" aria-label="打開大地圖"><canvas id="mc"></canvas></button>
+<div id="act" class="n"><button id="run">跑</button><button id="main" disabled>互動</button><button id="veh">叫車</button><button id="cam">拍照</button></div>
+<div class="h n" id="say"></div><div class="h n" id="hint"></div>
+</div>
+<div id="stick"><i></i></div>
+<div class="h" id="toast" aria-live="polite"><b></b><span></span></div>
+<div id="shot"><div id="fr"></div><div id="ft"></div><div id="sb"><button id="px">離開</button><button id="snap" aria-label="按快門">拍</button><button id="pz">1 倍</button></div></div>
+<div id="flash"></div><div id="fade"></div>
+<section class="pan" id="pm"><header><h2 id="mt">地圖</h2><button data-x>關閉</button></header><canvas id="mapc"></canvas><div id="mapi"></div></section>
+<section class="pan" id="pq"><header><h2>遊客任務</h2><button data-x>關閉</button></header><div class="bd" id="qb"></div></section>
+<section class="pan" id="pv"><header><h2>叫什麼車？</h2><button data-x>關閉</button></header><div class="bd"><div id="cars"></div></div></section>
+<section class="pan" id="pc"><header><h2>想去哪座城市？</h2><button data-x>關閉</button></header><div class="bd"><div id="cl"></div></div></section>
+<div id="card" class="n" role="dialog" aria-live="polite"><div id="cb"></div><button id="cg" class="go">知道了</button></div>
+<div id="ward" role="dialog" aria-label="換裝"><div id="sw"></div><div class="wb"><button id="wr">隨機</button><button id="wo" class="go">完成</button></div></div>
+<div id="start"><div><h1>冬日歐洲漫遊</h1><p>選一座城市，跟著地上的箭頭走完 6 站。每一站都會告訴你這是哪裡、為什麼有名。走完送你一頂當地的帽子。</p>
+<div class="ct"><button data-c="ber">柏林<small>布蘭登堡門、圍牆、電視塔</small></button><button data-c="muc">慕尼黑<small>木偶鐘、蝴蝶餅、河上衝浪</small></button><button data-c="hel">赫爾辛基<small>大教堂、電車、海上要塞</small></button><button data-c="rov">羅瓦涅米<small>聖誕老人、哈士奇、極光</small></button></div><div id="ld" role="status">載入中…</div><div id="cr">地圖資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 貢獻者</a>、<a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a>（ODbL）</div></div></div>
+</div>
+<script>var CITY={};</script><script src="three.min.js"></script><script src="marks.js"></script><script src="marks2.js"></script><script src="plan.js"></script><script src="world.js"></script><script src="app.js"></script>
+</body></html>
