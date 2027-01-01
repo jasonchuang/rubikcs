@@ -23,6 +23,13 @@ jobs:
         with: {node-version: 22}
       - name: 編譯三個 App
         run: ./gradlew --no-daemon -q lintFullRelease assembleDebug assembleRelease
+      - name: 確認沒有包進和魔術方塊無關的網頁
+        run: |
+          for f in app/build/outputs/apk/*/*/*.apk; do
+            unzip -l "$f" > list.txt
+            grep -q assets/easy/index.html list.txt
+            ! grep -E 'assets/(yangjin|europe)/' list.txt
+          done
       - name: 開啟模擬器加速
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

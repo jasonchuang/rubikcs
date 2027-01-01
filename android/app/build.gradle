@@ -19,6 +19,11 @@ android {
     }
     sourceSets.main.assets.srcDirs = ['src/main/assets', '../../docs']
 
+    // docs 裡和魔術方塊無關的網頁不包進 App（前半段是 Android 的預設值）。iOS 在 project.pbxproj 有同樣的清單
+    androidResources {
+        ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!<dir>yangjin:!<dir>europe'
+    }
+
     flavorDimensions 'version'
     productFlavors {
         easy {

@@ -32,6 +32,7 @@ jobs:
             -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
           app=build/Build/Products/Release-iphoneos/${{ matrix.product }}.app
           test -f "$app/docs/${{ matrix.start }}"
+          test ! -e "$app/docs/yangjin" && test ! -e "$app/docs/europe"
           test "$(plutil -extract StartPage raw "$app/Info.plist")" = "${{ matrix.start }}"
           plutil -p "$app/Info.plist"
       - name: 在模擬器測試

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>陽金3P 騎前模擬</title>
+<meta name="claude:search" content="陽金3P 自行車路線的 3D 騎乘模擬，第三人稱跟車視角，有小地圖、即時坡度與前方 1 公里坡度，沿途有小油坑、馬槽橋、風櫃嘴、冷水坑等 3D 地標。可以拖動剖面圖跳到任何一段，下方列出最陡路段、三個爬坡的每公里坡度、坡度分佈與預估時間。類似開放世界遊戲畫面的單車賽道預覽。">
+<meta property="og:title" content="陽金3P 騎前模擬">
+<meta property="og:description" content="騎陽明山陽金3P 之前，先用 3D 跟車畫面看一遍坡度、陡下坡和沿途地標。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#17352c;--deep:#0f261f;--ink:#f3f6ee;--dim:#b9cbbf;--y:#f2d94e;--line:#335a4c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC",sans-serif;overflow-x:clip}
+b,strong{font-weight:700}
+.n{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+button{font:700 15px/1 "Noto Sans TC","PingFang TC",sans-serif;color:var(--ink);background:#0f261fcc;border:0;border-radius:8px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true],.go{background:var(--y);color:#1b2410}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#game{position:relative;height:calc(100svh - 40px);min-height:540px;max-height:980px;background:#8fb7bd;overflow:hidden;user-select:none;-webkit-user-select:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.hud{position:absolute;text-shadow:0 1px 3px #000a,0 0 1px #000;pointer-events:none}
+#tl{left:14px;top:10px}
+#tl .g{font-size:72px;line-height:.9}#tl .g small{font-size:34px}
+#gw{font-weight:900;font-size:17px}
+#tr{right:14px;top:12px;text-align:right;line-height:1.25}
+#tr .n{font-size:26px;line-height:1.1}
+#stars{font-size:22px;letter-spacing:1px;line-height:1.2}#stars i{font-style:normal;color:#fff6;text-shadow:none}#stars i.on{color:var(--y);text-shadow:0 1px 3px #000a}
+#warn{left:50%;top:128px;transform:translateX(-50%);background:#0f261fd9;text-shadow:none;border-radius:8px;padding:7px 14px;font-weight:700;font-size:15px;white-space:nowrap;transition:opacity .3s}
+#lmk{left:10px;bottom:238px;background:#0f261fd9;text-shadow:none;border-radius:8px;padding:4px 12px;white-space:nowrap;font-weight:700;font-size:15px;color:var(--y)}#lmk:empty{display:none}
+#road{left:14px;bottom:276px;font-weight:900;font-size:20px;transition:opacity .6s}
+#toast{left:0;right:0;top:25%;text-align:center;font-weight:900;font-size:34px;line-height:1.2;color:var(--y);opacity:0;transition:opacity .4s}
+#toast span{display:block;font-size:17px;color:#fff}
+#bot{position:absolute;left:0;right:0;bottom:0;padding:0 10px 10px;background:linear-gradient(#0f261f00,#0f261fe6 45%)}
+#row{display:flex;gap:10px;align-items:flex-end;max-width:900px;margin:auto}
+#map{width:104px;height:104px;border-radius:50%;border:3px solid #0f261f;flex:none}
+#next{flex:1;height:96px}
+#prof{display:block;width:100%;max-width:900px;height:58px;margin:4px auto 6px;touch-action:none;cursor:pointer;border-radius:6px}
+#ctl{display:flex;gap:6px;max-width:900px;margin:auto;justify-content:space-between}
+#ctl button{flex:1 1 auto;padding:0 6px}
+#play{flex:1.6 1 auto!important}
+#game:not(.on) .hud,#game:not(.on) #bot{visibility:hidden}
+#push{position:absolute;right:12px;bottom:222px;width:92px;height:92px;border-radius:50%;padding:0;color:#fff;background:radial-gradient(#0f261f 0 59%,#0000 60%),conic-gradient(var(--y) var(--e,360deg),#0f261f99 0);touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;font-size:14px;line-height:1.2;z-index:1}
+#push span,#push b{display:block;pointer-events:none}#push b{font-size:22px}
+#push.low{background:radial-gradient(#0f261f 0 59%,#0000 60%),conic-gradient(#e5483a var(--e,360deg),#0f261f99 0)}
+#push.dn{transform:scale(.93);background:radial-gradient(#8a2a1c 0 59%,#0000 60%),conic-gradient(var(--y) var(--e,360deg),#0f261f99 0)}
+#dress{position:absolute;right:12px;bottom:326px;width:92px;z-index:1}
+#pop{right:0;left:0;top:36%;text-align:center;font-weight:900;font-size:20px;color:#8fe6ff;opacity:0;transition:opacity .3s}
+#ward{position:absolute;left:0;right:0;bottom:0;background:#0f261ff2;padding:14px 14px 16px;z-index:2;border-radius:16px 16px 0 0}
+#sw{max-width:420px;margin:auto}#sw div{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}#sw span{width:56px;font-weight:700;font-size:15px}
+#sw button{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid #ffffff55}#sw button[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
+.wb{display:flex;gap:10px;max-width:420px;margin:10px auto 0}.wb button{flex:1;min-height:50px}#wrand{background:#335a4c}.wb .go{flex:2}
+#game.w .hud,#game.w #push,#game.w #dress,#game:not(.on) #push,#game:not(.on) #dress{visibility:hidden}
+.ok{font-size:13px;font-weight:700;background:var(--y);color:#1b2410;border-radius:4px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 20px 34px;background:linear-gradient(#0f261f33,#0f261f00 30%,#0f261ff2 78%);z-index:3}
+#start>div{max-width:900px;width:100%;margin:0 auto}
+h1{font-size:clamp(44px,13vw,84px);line-height:1;font-weight:900;margin:0 0 10px;color:var(--y)}
+#start p{margin:0 0 16px;max-width:32em}
+.kpi{display:flex;gap:22px;margin:0 0 14px}.kpi b{display:block;font-size:34px;line-height:1}.kpi span{font-size:14px;color:var(--dim)}
+#start .go{width:100%;max-width:340px;min-height:54px;font-size:19px}
+main{max-width:1000px;margin:auto;padding:0 16px 60px}
+section{padding:38px 0 0}
+h2{font-size:30px;line-height:1.2;font-weight:900;margin:0 0 6px}h3{font-size:22px;margin:0;font-weight:900}
+main p{margin:4px 0 14px;color:var(--dim);max-width:40em}
+.hard{display:grid;gap:6px;padding:0;margin:0;list-style:none}
+.hard button{width:100%;display:grid;grid-template-columns:62px minmax(0,1fr) 64px;gap:10px;align-items:center;text-align:left;background:var(--deep);min-height:56px;line-height:1.3}
+.hard .n{font-size:21px}.hard .p{font-size:26px;text-align:right}
+.hard small{display:block;font-weight:400;color:var(--dim);font-size:13px}
+.bar{display:block;height:8px;border-radius:0 4px 4px 0;margin-top:4px}
+.ps{display:grid;gap:28px}
+.ps header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.st{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0 10px;font-size:14px;color:var(--dim)}.st b{font-size:23px;color:var(--ink);margin-right:3px}
+.km{display:flex;gap:2px;align-items:flex-end;height:150px;border-bottom:1px solid var(--dim)}
+.km div{flex:1;text-align:center;font-size:14px;line-height:1.2}.km i{display:block;border-radius:3px 3px 0 0}
+.ax{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
+.dist{display:grid;gap:8px}.dist div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center;font-size:15px}
+.dist i{display:inline-block;height:24px;border-radius:0 4px 4px 0;vertical-align:middle;margin-right:8px}
+.set{display:flex;gap:12px;flex-wrap:wrap}.set label{flex:1 1 130px;font-size:14px;color:var(--dim)}
+input{display:block;width:100%;font:700 20px "Barlow Condensed",sans-serif;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--deep);color:var(--ink);min-height:48px}
+#card{list-style:none;margin:16px 0 0;padding:0;background:var(--deep);border-radius:8px}#card li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:8px 12px;align-items:center;line-height:1.3}#card li+li{border-top:1px solid var(--line)}#card .n{font-size:26px;color:var(--y)}#card small{display:block;color:var(--dim);font-size:14px}
+.set label{flex:1 1 140px!important}#gear{color:var(--ink);margin-top:10px}#gear b{font-size:22px;color:var(--y)}#tot{font-size:16px;margin-top:14px}
+#tot b{font-size:30px;color:var(--y)}
+details{margin-top:34px;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;padding-top:8px}
+details li{margin-bottom:6px;color:var(--dim)}
+a{color:var(--y)}
+@media(min-width:800px){.hard{grid-template-columns:1fr 1fr}#tl .g{font-size:104px}#warn{top:20px}#lmk{bottom:270px}#road{font-size:28px}#prof{height:84px}#next{height:110px}#row{max-width:none;justify-content:space-between}#next{max-width:420px}#road{bottom:310px}#push{bottom:290px}#dress{bottom:400px}}
+</style></head><body>
+<div id="game">
+<canvas id="gl" aria-label="3D 騎乘畫面"></canvas>
+<div class="hud" id="tl"><div class="g n"><span id="g">0</span><small>%</small></div><div id="gw"></div></div>
+<div class="hud" id="tr"><div id="stars" aria-hidden="true"></div><div class="n" id="km"></div><div class="n" id="el"></div><div class="n" id="sp"></div></div>
+<div class="hud" id="warn"></div><div class="hud" id="lmk"></div><div class="hud" id="pop">水壺：體力 +20%</div><div class="hud" id="toast" aria-live="polite"></div><div class="hud" id="road"></div>
+<button id="dress">換裝</button>
+<button id="push" aria-label="按住衝刺"><span id="pl">按住衝刺</span><b class="n" id="pe">100%</b></button>
+<div id="ward" role="dialog" aria-label="換裝" hidden><div id="sw"></div><div class="wb"><button id="wrand">隨機</button><button id="wok" class="go">完成</button></div></div>
+<div id="bot"><div id="row"><canvas id="map"></canvas><canvas id="next" role="img" aria-label="前方 1 公里坡度"></canvas></div>
+<canvas id="prof" role="slider" tabindex="0" aria-label="路線位置（公里）" aria-valuemin="0"></canvas>
+<div id="ctl"><button id="play">開始</button><button id="spd">15 倍速</button><button data-j="0">1P</button><button data-j="1">2P</button><button data-j="2">3P</button><button id="cam">鏡頭</button></div></div>
+<div id="start"><div><h1>陽金3P</h1><div class="kpi n" id="kpi"></div><p>跟在車後，先把小油坑、風櫃嘴、冷水坑騎過一遍。路面箭頭的顏色就是坡度。</p><button class="go" id="go">開始騎</button></div></div>
+</div>
+<main>
+<section><h2>騎乘小抄</h2><p>填好你的數字，把這一段截圖帶著騎。預設值只是假設。</p>
+<div class="set"><label for="at">出發時間<input id="at" type="time"></label><label for="rest">休息總共（分）<input id="rest" type="number" inputmode="numeric" min="0" max="300"></label><label for="kg">體重（公斤）<input id="kg" type="number" inputmode="decimal" min="35" max="150"></label><label for="w">爬坡功率（瓦）<input id="w" type="number" inputmode="numeric" min="60" max="450"></label><label for="ch">前面小盤（齒）<input id="ch" type="number" inputmode="numeric" min="22" max="56"></label><label for="cs">後面最大飛輪（齒）<input id="cs" type="number" inputmode="numeric" min="19" max="52"></label></div>
+<ol id="card"></ol><div id="tot"></div><p id="gear"></p></section>
+<section><h2>最陡的 8 個 1 公里</h2><p>點一段，就到那裡的前 200 公尺開始騎。</p><ol class="hard" id="hard"></ol></section>
+<section><h2>三個爬坡，每公里多陡</h2><p>每根長條是 1 公里的平均坡度。時間依上方的體重和功率估算。</p><div class="ps" id="ps"></div></section>
+<section><h2>最要小心的 4 個下坡</h2><p>這些是 1 公里平均。天冷或路濕時手會僵，進坡前先試煞車、放慢。</p><ol class="hard" id="down"></ol></section>
+<section><h2>沿途認路</h2><p>騎到這些地方，就知道自己在哪、後面還有什麼。點一下會從前面不遠處開始騎，騎過就蓋章。<b id="got"></b></p><ol class="hard" id="lms"></ol></section>
+<section><h2>坡度分佈</h2><p id="dp"></p><div class="dist" id="dist"></div></section>
+<details><summary>路線和資料怎麼來的</summary><ul>
+<li>路線：天母運動公園、行義路、東昇路、中興路、竹子湖、小油坑、陽金公路、金山、員潭路、大坪國小、風櫃嘴、至善路三段、平菁街、菁山路101巷、冷水坑。依照 NeverStop 陽金P字山道公開的路名，在地圖上重新連出來，不是官方 GPX。</li>
+<li>海拔：兩份公開的高程資料（格距約 30 公尺）平均後平滑。總爬升和最高點跟車友公布的數字接近（約 2,285 公尺、794 公尺）。</li>
+<li>坡度是 100 公尺平均的估計值。髮夾彎和樹林多的地方可能差 2 到 3 個百分點，幾十公尺的短陡坡會被抹平；車友資料的瞬間最陡約 18%。</li>
+<li>路的彎曲和起伏照資料畫。地標的位置依地圖資料，大型的廟、學校、球場會移近路邊讓你看得到；造型是示意，不是實景。風櫃嘴的「佛」字山壁在地圖上查不到，是依車友描述（離山頂不到 1 公里、髮夾彎附近）估的位置。平等國小的彩繪圍牆和五色鳥配色、平等里派出所可補水，是依遊記寫的，圖案是示意。櫻花只在花季才有。樹、房子、護欄也是示意。沒有模擬車流、霧、風和路面狀況。</li>
+<li>衝刺的體力是遊戲用的簡化算法：衝刺是 1.5 倍功率，9% 以上就算不衝也會慢慢掉體力，平路和下坡會回復。不代表你真實的體能。</li>
+<li>騎乘時間含 9 公斤的車和裝備，下坡最快算 38 km/h，不含紅燈。休息時間的分法：四分之一在 1P、一半在金山、四分之一在風櫃嘴。</li>
+<li>超商位置來自地圖資料，可能已經異動，出發前請再查一次。</li>
+<li>這不是官方路線，也不是導航。實際騎乘請依現場路況、標誌和天氣判斷。</li>
+<li>道路和地點：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 貢獻者</a>，經 <a href="https://overturemaps.org">Overture Maps Foundation</a>。由它整理出的路線資料（data.js）依 <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> 提供。</li>
+<li>高程：produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved。另用 <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles</a>（SRTM 與 GMTED2010 由美國地質調查局 USGS 提供，ETOPO1 由 NOAA 提供）。兩份資料經過平均和平滑。</li>
+<li>3D 畫面使用 <a href="https://threejs.org">three.js</a>（MIT 授權）。</li></ul></details>
+</main>
+<script src="data.js"></script><script src="three.min.js"></script><script src="app.js"></script>
+</body></html>

@@ -9,6 +9,7 @@
 - `docs/two/`：給初學者的二階（2×2）版「2×2 方塊小幫手」。拍六面或自己點顏色，跟著箭頭轉，最多 11 步，而且只轉上、右、前三層。`two.js` 是方塊模型、最短解法和顏色辨識（直接找出最接近照片、又真的拼得出來的方塊），`cube2.js` 畫立體方塊；獨立運作，不依賴其他頁面。`huninn.woff2` 同樣只留用到的字。
 - `docs/teen/`：給中學生的「速解特訓」。掃描方塊後用 CFOP（十字、F2L、OLL、PLL）示範解法，另有公式抽考、手順練習和比賽計時器。`flow.js` 把公式接成一串，算出每步用哪根手指、哪裡換握；`cfop.js` 是 CFOP 解題，公式取自 `docs/algs.js`；`timer.js` 算平均；`cube.js` 畫方塊和播放公式；`scan.js` 拍六面，辨識沿用 `docs/easy/` 的 `core.js` 和 `kid.js`。成績只存在瀏覽器裡。
 - `docs/pro/`：給背完公式、卡在 40 秒上下的人的「突破 40 秒」。先量整顆的四段時間和單條公式，分出認圖、手轉、停頓各花幾秒，再排當天的練習（卡住的幾步、公式銜接、F2L 不停轉、十字預想）。`coach.js` 是計算，`gocube.js` 連藍牙方塊（`goCore` 和 App 分支的 `docs/index.html` 相同），`index.html` 是畫面；公式、解法、指法和方塊圖沿用 `docs/algs.js`、`docs/easy/core.js` 和 `docs/teen/`。紀錄只存在瀏覽器裡。
+- `docs/yangjin/`：和魔術方塊無關的「陽金3P 騎前模擬」，陽明山單車路線的 3D 坡度預覽，不會包進 App（清單在 `android/app/build.gradle` 和 `ios/Rubik.xcodeproj`）。`app.js` 是畫面和玩法，`data.js` 是路線和高程（來源與授權寫在頁面最下方），`three.min.js` 是 three.js 0.160.0（MIT）。
 - `docs/algs.js`：公式大全的資料（入門、F2L 41 條、OLL 57 條、PLL 21 條）。圖和動畫都由公式反推，要改公式只改這個檔案。
 - `ios/`：三個 iPhone App，直接內附 `docs`。用 Xcode 打開 `ios/Rubik.xcodeproj`，在上方選「懶人版」（方塊小幫手，從 `docs/easy` 開始）、「突破40秒」（從 `docs/pro` 開始）或「完整版」（魔術方塊，從 `docs/index.html` 開始）執行。三個 App 共用 `ios/RubikApp` 的程式，可以同時裝。
 - `android/`：同樣三個 App 的 Android 版（方塊小幫手、突破 40 秒、魔術方塊），一樣直接內附 `docs`，可以同時裝，需要 Android 8 以上。`./gradlew assembleDebug` 會編譯三個；`smoke/smoke.mjs` 在模擬器上實際操作。正式安裝檔的簽章鑰匙不在 repo 裡，換鑰匙簽的檔案不能蓋過舊的更新。
