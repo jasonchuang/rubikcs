@@ -28,7 +28,7 @@ jobs:
           for f in app/build/outputs/apk/*/*/*.apk; do
             unzip -l "$f" > list.txt
             grep -q assets/easy/index.html list.txt
-            ! grep -E 'assets/(yangjin|europe)/' list.txt
+            if grep -E 'assets/(yangjin|europe)/' list.txt; then exit 1; fi
           done
       - name: 開啟模擬器加速
         run: |
