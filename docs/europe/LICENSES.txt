@@ -1,6 +1,6 @@
 冬日歐洲漫遊：資料與函式庫授權
 
-地圖資料：ber.js、muc.js、hel.js、rov.js
+地圖資料：par.js、ber.js、muc.js、hel.js、rov.js
   © OpenStreetMap contributors, Overture Maps Foundation（release 2026-12-16.0）
   由 Overture Maps 的道路、建築、水域、土地等資料裁切、簡化而成，是衍生資料庫。
   以 Open Database License (ODbL) 1.0 授權：https://opendatacommons.org/licenses/odbl/1-0/

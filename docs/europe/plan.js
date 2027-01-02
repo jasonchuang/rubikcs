@@ -1,5 +1,12 @@
 /* 每座城市的設定和行程。步驟種類 k：photo 拍照、act 到現場按互動鍵、talk 打招呼、gate 穿過門、arc 跨線、pick 撿東西、ferry 搭船、sky 拍天空 */
 const PLAN={
+par:{n:'巴黎',f:'Paris',sub:'鐵塔閃燈、凱旋門、羅浮宮、聖母院',lang:'fr-FR',lg:'法語',start:'eiff',orb:['eiff',620,110],tod:'day',veh:['car','dcv','bik'],cars:24,
+ intro:'法國的首都，難得下了雪。從拍鐵塔最經典的觀景台出發，經過凱旋門和羅浮宮，吃一份可麗餅，最後走到聖母院。',
+ hat:['貝雷帽','法國最有代表性的軟呢帽'],
+ item:{n:'可頌',f:'Croissant',u:'個',c:'#c98a3c',ti:'可頌獵人',at:['arc','conc','louv','garn','notr','orsa','inva','pant','sacr','moul']},
+ race:{n:'凱旋門衝羅浮宮',d:'從凱旋門沿香榭大道開到羅浮宮金字塔',a:'arc',b:'louv',t:340,v:'dcv'},
+ phr:[['Bonjour !','你好！（進店門先說這句，店員態度會差很多）'],['Merci beaucoup !','非常謝謝！'],['Excusez-moi.','不好意思。'],['S’il vous plaît.','麻煩你、拜託。'],['Un croissant, s’il vous plaît.','請給我一個可頌。'],['L’addition, s’il vous plaît.','麻煩結帳。'],['Où est le métro ?','地鐵站在哪裡？'],['Au revoir !','再見！']],
+ steps:[{k:'photo',id:'eiff',t:'拍下艾菲爾鐵塔',how:'鐵塔就在正前方的河對岸。按右下角的「拍照」，手指往下拖一點抬頭，框變橘色就按「拍」。'},{k:'act',id:'eiff',t:'看鐵塔閃燈',b:'看閃燈',fx:'spark',how:'站在原地，按右下角的「看閃燈」，天色會直接變晚上。',why:'天黑以後，每到整點鐵塔會閃五分鐘，用了兩萬顆燈泡。',ok:['La tour Eiffel scintille','兩萬顆燈泡一起閃，真的去的時候記得抓整點。']},{k:'photo',id:'arc',t:'去拍凱旋門',how:'有點遠，先按「叫車」再跟著箭頭開。到了先下車，再按「拍照」。'},{k:'photo',id:'louv',t:'拍羅浮宮的玻璃金字塔',how:'沿香榭大道一路開，會經過協和廣場的方尖碑。到了先下車再拍。'},{k:'act',id:'mich',t:'去聖米歇爾買可麗餅',b:'買可麗餅',ok:['Crêpe au sucre','現煎的薄餅撒上砂糖，捲起來邊走邊吃。']},{k:'photo',id:'notr',t:'走到聖母院拍照'}]},
 hel:{n:'赫爾辛基',f:'Helsinki',sub:'下雪的海港首都：大教堂、電車、芬蘭堡',lang:'fi-FI',lg:'芬蘭語',start:'cath',orb:['cath',118,30],tod:'day',veh:['car','sco'],cars:22,
  intro:'第一次來芬蘭的首都。從最有名的白色大教堂出發，吃個肉桂捲，再搭船去海上的要塞。',
  hat:['芬蘭學生白帽','芬蘭人高中畢業時戴的白色帽子'],

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <title>冬日歐洲漫遊</title>
-<meta name="claude:search" content="第三人稱 3D 開放世界遊客遊戲，可選四座下雪的歐洲城市：柏林、慕尼黑、赫爾辛基、羅瓦涅米，街道與建築照真實地圖資料排列。每座城市有 6 站行程，地上有箭頭帶路，邊走邊介紹布蘭登堡門、國會大廈、電視塔、聖母教堂、瑪利亞廣場木偶鐘、大教堂、聖誕老人村等景點。可以走路、開車、騎腳踏車、搭電車和渡輪，拍照集章、學德語和芬蘭語、看極光、換衣服。沒有暴力。">
-<meta name="description" content="選一座下雪的歐洲城市（柏林、慕尼黑、赫爾辛基、羅瓦涅米），跟著地上的箭頭走完 6 站，認識每個景點。街道和房子照真實地圖排。">
-<meta property="og:title" content="冬日歐洲漫遊"><meta property="og:description" content="選一座下雪的歐洲城市（柏林、慕尼黑、赫爾辛基、羅瓦涅米），跟著地上的箭頭走完 6 站，認識每個景點。街道和房子照真實地圖排。">
+<meta name="claude:search" content="第三人稱 3D 開放世界遊客遊戲，可選五座下雪的歐洲城市：巴黎、柏林、慕尼黑、赫爾辛基、羅瓦涅米，街道與建築照真實地圖資料排列。每座城市有 6 站行程，地上有箭頭帶路，邊走邊介紹艾菲爾鐵塔、凱旋門、羅浮宮、聖母院、布蘭登堡門、國會大廈、電視塔、聖母教堂、瑪利亞廣場木偶鐘、大教堂、聖誕老人村等景點。可以走路、開車、騎腳踏車、搭電車和渡輪，拍照集章、學法語、德語和芬蘭語、看極光、換衣服。沒有暴力。">
+<meta name="description" content="選一座下雪的歐洲城市（巴黎、柏林、慕尼黑、赫爾辛基、羅瓦涅米），跟著地上的箭頭走完 6 站，認識每個景點。街道和房子照真實地圖排。">
+<meta property="og:title" content="冬日歐洲漫遊"><meta property="og:description" content="選一座下雪的歐洲城市（巴黎、柏林、慕尼黑、赫爾辛基、羅瓦涅米），跟著地上的箭頭走完 6 站，認識每個景點。街道和房子照真實地圖排。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
 <style>
@@ -70,17 +70,17 @@ button:focus-visible{outline:3px solid var(--o);outline-offset:2px}
 #cl{display:grid;gap:10px}#cl button{text-align:left;font-size:21px;background:#1b4c9c;padding:14px;min-height:96px}#cl button:disabled{background:#0e3068}#cl small{display:block;font-weight:400;font-size:15px;line-height:1.4;margin-top:4px;color:#dbe7fb}
 #sw div{flex-wrap:nowrap}#sw .ht{border-radius:9px;width:auto;flex:1;margin-left:4px;font-size:13px;background:#1b4c9c;height:44px}#sw .ht:disabled{opacity:.5}
 /* 開場 */
-#start{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(#08234f55,#08234f00 32%,#08234ff5 76%);padding:0 18px 24px}
+#start{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(#08234f22,#08234f99 24%,#08234fd0 48%,#08234ff5 76%);padding:0 18px 24px}
 #start>div{max-width:760px;width:100%;margin:0 auto}
 h1{font-size:clamp(42px,12.5vw,80px);line-height:1.04;margin:0 0 8px;font-weight:900}
 #start p{margin:0 0 14px;max-width:34em}
-.ct{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ct button{min-height:84px;text-align:left;padding:12px 14px;font-size:20px;background:var(--b)}.ct button small{display:block;font-weight:400;font-size:14px;line-height:1.35;margin-top:5px;color:#e6eefb}.ct .go{background:var(--o)}.ct .go small{color:#3b2800}
+.ct{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ct button{min-height:84px;text-align:left;padding:12px 14px;font-size:20px;background:var(--b)}.ct .w{grid-column:1/-1;min-height:70px}.ct button small{display:block;font-weight:400;font-size:14px;line-height:1.35;margin-top:5px;color:#e6eefb}.ct .go{background:var(--o)}.ct .go small{color:#3b2800}
 #ld{height:22px;margin-top:10px;font-size:14px;color:var(--t)}
 #cr{font-size:12px;color:var(--t)}#cr a{color:inherit}
 #fade{position:absolute;inset:0;background:#08234f;opacity:0;pointer-events:none;transition:opacity .35s;z-index:4;display:grid;place-items:center;font-weight:900;font-size:26px;text-align:center}
 #fade.on{opacity:1}
 a{color:var(--o)}
-@media(max-height:520px){#mini{top:162px;width:100px;height:100px}#stick{left:78px;top:calc(100% - 78px)}#act{grid-template-columns:repeat(4,70px)}#act button{width:70px;height:70px}#say,#hint{bottom:178px}#toast{top:10%}h1{font-size:40px}#start{padding-bottom:12px}#fr{bottom:30%}}
+@media(max-height:520px){#mini{top:162px;width:100px;height:100px}#stick{left:78px;top:calc(100% - 78px)}#act{grid-template-columns:repeat(4,70px)}#act button{width:70px;height:70px}#say,#hint{bottom:178px}#toast{top:10%}h1{font-size:34px}#start{padding-bottom:10px}#start p{margin-bottom:8px;font-size:15px}.ct{grid-template-columns:repeat(5,1fr)}.ct .w{grid-column:auto}#fr{bottom:30%}}
 @media(min-width:900px){#mini{width:190px;height:190px}#start{padding-bottom:7vh}#say,#hint{bottom:270px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -105,7 +105,7 @@ a{color:var(--o)}
 <div id="card" class="n" role="dialog" aria-live="polite"><div id="cb"></div><button id="cg" class="go">知道了</button></div>
 <div id="ward" role="dialog" aria-label="換裝"><div id="sw"></div><div class="wb"><button id="wr">隨機</button><button id="wo" class="go">完成</button></div></div>
 <div id="start"><div><h1>冬日歐洲漫遊</h1><p>選一座城市，跟著地上的箭頭走完 6 站。每一站都會告訴你這是哪裡、為什麼有名。走完送你一頂當地的帽子。</p>
-<div class="ct"><button data-c="ber">柏林<small>布蘭登堡門、圍牆、電視塔</small></button><button data-c="muc">慕尼黑<small>木偶鐘、蝴蝶餅、河上衝浪</small></button><button data-c="hel">赫爾辛基<small>大教堂、電車、海上要塞</small></button><button data-c="rov">羅瓦涅米<small>聖誕老人、哈士奇、極光</small></button></div><div id="ld" role="status">載入中…</div><div id="cr">地圖資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 貢獻者</a>、<a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a>（ODbL）</div></div></div>
+<div class="ct"><button data-c="par" class="w">巴黎<small>艾菲爾鐵塔、凱旋門、羅浮宮、聖母院</small></button><button data-c="ber">柏林<small>布蘭登堡門、圍牆、電視塔</small></button><button data-c="muc">慕尼黑<small>木偶鐘、蝴蝶餅、河上衝浪</small></button><button data-c="hel">赫爾辛基<small>大教堂、電車、海上要塞</small></button><button data-c="rov">羅瓦涅米<small>聖誕老人、哈士奇、極光</small></button></div><div id="ld" role="status">載入中…</div><div id="cr">地圖資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 貢獻者</a>、<a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a>（ODbL）</div></div></div>
 </div>
-<script>var CITY={};</script><script src="three.min.js"></script><script src="marks.js?v=2"></script><script src="marks2.js?v=2"></script><script src="plan.js?v=2"></script><script src="world.js?v=2"></script><script src="app.js?v=2"></script>
+<script>var CITY={};</script><script src="three.min.js"></script><script src="marks.js?v=3"></script><script src="marks2.js?v=3"></script><script src="marks3.js?v=3"></script><script src="plan.js?v=3"></script><script src="world.js?v=3"></script><script src="app.js?v=3"></script>
 </body></html>
