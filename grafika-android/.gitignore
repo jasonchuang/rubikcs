@@ -1,0 +1,7 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+shots/
+result.txt
+logcat.txt
